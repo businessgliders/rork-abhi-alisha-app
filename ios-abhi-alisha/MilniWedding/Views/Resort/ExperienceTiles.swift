@@ -1,90 +1,112 @@
 import AuthenticationServices
 import SwiftUI
+import AuthenticationServices
+
+// MARK: - Apple sign-in, our label
+
+/// The real Apple sign-in control carrying our own label: Apple's button stays in the
+/// hierarchy and does the work (nearly invisible, still very much tappable), while the
+/// visible layer is ours. This keeps the official sign-in plumbing everywhere we want
+/// custom wording.
+struct AppleSignInGhostButton<Label: View>: View {
+    let onRequest: (ASAuthorizationAppleIDRequest) -> Void
+    let onCompletion: (Result<ASAuthorization, Error>) -> Void
+    var isBusy = false
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        SignInWithAppleButton(.signIn, onRequest: onRequest, onCompletion: onCompletion)
+            .signInWithAppleButtonStyle(.black)
+            .frame(maxWidth: .infinity)
+            .opacity(0.02)
+            .overlay {
+                label()
+                    .allowsHitTesting(false)
+                    .opacity(isBusy ? 0.5 : 1)
+                    .accessibilityHidden(true)
+            }
+            .disabled(isBusy)
+    }
+}
 
 // MARK: - Save your spot
 
-/// A quiet offer for name-only guests: sign in with Apple and this week follows them
-/// to every device — outfits, chats, their RSVP match. Never pushy: a small card with
-/// a close button, and when it's dismissed it stays away for fourteen days.
+/// A single quiet line at the bottom of "Your week": family and wedding party sign
+/// in with Apple and the week follows them to every device. Guests only; a guest who
+/// waves it away never sees it again.
 struct SaveYourSpotCard: View {
     @State private var session = ChatSession.shared
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let dismissKey = "milni.saveSpot.hiddenUntil"
+    private static let dismissKey = "milni.saveSpot.dismissed"
+    private static let legacyDismissKey = "milni.saveSpot.hiddenUntil"
 
-    /// True while the dismissal is still running its fourteen days.
+    /// True once the guest has dismissed the line for good — or during the old
+    /// fourteen-day cooldown left over from earlier versions.
     static var isHidden: Bool {
-        guard let until = UserDefaults.standard.object(forKey: dismissKey) as? Date else { return false }
-        return until > Date()
+        if UserDefaults.standard.bool(forKey: dismissKey) { return true }
+        if let until = UserDefaults.standard.object(forKey: legacyDismissKey) as? Date, until > Date() {
+            return true
+        }
+        return false
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top) {
-                Text("Save your spot")
-                    .font(BrandLabel.font(size: 10, weight: .semibold))
-                    .tracking(1.8)
-                    .textCase(.uppercase)
-                    .foregroundStyle(Milni.gold)
-
-                Spacer(minLength: 8)
+        VStack(spacing: 8) {
+            HStack(spacing: 6) {
+                AppleSignInGhostButton(
+                    onRequest: { session.prepare($0) },
+                    onCompletion: { result in
+                        Task { await session.complete(result) }
+                    },
+                    isBusy: session.isSigningIn
+                ) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "apple.logo")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(BrandPalette.ink)
+                        Text("Family or wedding party? Sign in to keep your week on every device")
+                            .font(BrandLabel.font(size: 12.5, weight: .regular))
+                            .foregroundStyle(BrandPalette.ink)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        ExperienceChevron()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(minHeight: 44)
+                }
 
                 Button {
                     BrandHaptics.tick()
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(Milni.ivory.opacity(0.6))
-                        .frame(width: 32, height: 32)
-                        .background(Circle().fill(Color.white.opacity(0.08)))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(BrandPalette.body)
+                        .frame(width: 28, height: 28)
+                        .background(Circle().fill(BrandPalette.hairline.opacity(0.5)))
                 }
                 .buttonStyle(PressableStyle())
-                .accessibilityLabel(Text("Dismiss. Won't show again for two weeks."))
+                .accessibilityLabel(Text("Dismiss. Won't show again."))
             }
-
-            Text("Keep your week, wherever you are.")
-                .font(Milni.cormorant(26, weight: 600))
-                .foregroundStyle(Milni.ivory)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text("Sign in with Apple and your schedule, outfits and chats come with you to every device.")
-                .font(Milni.inter(13))
-                .foregroundStyle(Milni.ivory.opacity(0.75))
-                .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(BrandPalette.hairline, lineWidth: 1)
+            )
 
             if let error = session.signInError {
                 Text(error)
-                    .font(Milni.inter(13))
-                    .foregroundStyle(Milni.ivory.opacity(0.9))
+                    .font(BrandLabel.font(size: 12, weight: .regular))
+                    .foregroundStyle(BrandPalette.overdue)
                     .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
             }
-
-            HStack {
-                SignInWithAppleButton(.signIn) { request in
-                    session.prepare(request)
-                } onCompletion: { result in
-                    Task { await session.complete(result) }
-                }
-                .signInWithAppleButtonStyle(.whiteOutline)
-                .frame(height: 42)
-                .frame(maxWidth: 190)
-                .clipShape(Capsule())
-                .opacity(session.isSigningIn ? 0.5 : 1)
-                .disabled(session.isSigningIn)
-            }
-            .padding(.top, 2)
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(shape.fill(Milni.midnight))
-        .overlay(shape.stroke(Milni.gold.opacity(0.35), lineWidth: 0.75))
     }
 
     private func dismiss() {
-        UserDefaults.standard.set(Date().addingTimeInterval(14 * 24 * 60 * 60), forKey: Self.dismissKey)
+        UserDefaults.standard.set(true, forKey: Self.dismissKey)
     }
 }
 

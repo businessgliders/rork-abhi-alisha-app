@@ -69,6 +69,7 @@ struct WeddingSwitcherSheet: View {
     @State private var leaving: WeddingSummary?
     @State private var busyID: String?
     @State private var share: HostSharePayload?
+    @State private var detail: WeddingSummary?
     @State private var error: String?
     @State private var photoReports = PhotoReportStore.shared
 
@@ -122,10 +123,8 @@ struct WeddingSwitcherSheet: View {
                         isBusy: busyID == wedding.id
                     ) {
                         BrandHaptics.soft()
-                        dismiss()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                            context.switchTo(wedding)
-                        }
+                        // Tapping a wedding opens what it can do, with Switch up top.
+                        detail = wedding
                     }
                     .plainRow()
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -204,6 +203,32 @@ struct WeddingSwitcherSheet: View {
         .sheet(item: $share) { payload in
             HostShareSheet(items: payload.items)
                 .presentationDetents([.medium, .large])
+        }
+        .sheet(item: $detail) { wedding in
+            WeddingDetailSheet(
+                wedding: wedding,
+                isSelected: !context.isSample && wedding.id.lowercased() == context.weddingID.lowercased(),
+                isHost: isHost(wedding),
+                isCohost: isCohost(wedding),
+                isPending: isPending(wedding),
+                onSwitch: {
+                    detail = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        context.switchTo(wedding)
+                    }
+                },
+                onLeave: {
+                    detail = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        leaving = wedding
+                    }
+                },
+                onManage: {
+                    detail = nil
+                    openCoupleArea(wedding, route: nil)
+                }
+            )
+            .presentationDetents([.medium])
         }
         .alert(
             leaveTitle,
@@ -525,5 +550,94 @@ struct WeddingEmptyState: View {
         .padding(.horizontal, 32)
         .padding(.vertical, 40)
         .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Wedding detail sheet
+
+/// What one wedding in the switcher can do, opened by tapping its row: switch to it,
+/// and — unless the person is the host — leave it. A host hands over or deletes the
+/// wedding from the Couple's area instead, so leaving is never offered to them.
+private struct WeddingDetailSheet: View {
+    let wedding: WeddingSummary
+    let isSelected: Bool
+    let isHost: Bool
+    let isCohost: Bool
+    let isPending: Bool
+    let onSwitch: () -> Void
+    let onLeave: () -> Void
+    let onManage: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Capsule()
+                .fill(BrandPalette.hairline)
+                .frame(width: 34, height: 4)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 10)
+
+            HStack(spacing: 14) {
+                MilniMonogram(initials: wedding.initials, size: 52, ring: BrandPalette.gold, textColor: BrandPalette.ink)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(wedding.title)
+                        .font(Milni.cormorant(28, weight: 500))
+                        .foregroundStyle(BrandPalette.ink)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(wedding.dateRange ?? "Dates to come")
+                        .font(Milni.inter(13))
+                        .foregroundStyle(BrandPalette.body)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 22)
+
+            if isPending {
+                Text("Waiting for the couple to approve your request.")
+                    .font(Milni.inter(13))
+                    .foregroundStyle(BrandPalette.body)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 10)
+            }
+
+            VStack(spacing: 10) {
+                if !isSelected {
+                    Button {
+                        BrandHaptics.soft()
+                        onSwitch()
+                    } label: {
+                        Label("Switch", systemImage: "arrow.left.arrow.right")
+                    }
+                    .buttonStyle(MilniButtonStyle(kind: .primary, ink: BrandPalette.ink, paper: BrandPalette.background))
+                }
+
+                if isHost && !isPending {
+                    Button {
+                        BrandHaptics.soft()
+                        onManage()
+                    } label: {
+                        Label("Hand over or delete in the Couple's area", systemImage: "key.horizontal")
+                    }
+                    .buttonStyle(MilniButtonStyle(kind: .secondary, ink: BrandPalette.ink, paper: BrandPalette.background))
+                } else {
+                    Button {
+                        BrandHaptics.tick()
+                        onLeave()
+                    } label: {
+                        Label(isPending ? "Cancel your request" : "Leave this wedding", systemImage: "rectangle.portrait.and.arrow.right")
+                    }
+                    .buttonStyle(MilniButtonStyle(kind: .secondary, ink: BrandPalette.overdue, paper: BrandPalette.background))
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 26)
+
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(BrandPalette.background.ignoresSafeArea())
+        .presentationDragIndicator(.hidden)
+        .accessibilityElement(children: .contain)
     }
 }

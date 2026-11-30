@@ -382,14 +382,14 @@ struct MilniWhoView: View {
                 .milniEntrance(1)
 
             if appleSignedIn {
+                // A quiet confirmation — the name fields stay, prefilled from Apple.
                 signedInChip
-                    .padding(.top, 30)
-                    .milniEntrance(2)
-            } else {
-                nameFields
-                    .padding(.top, 34)
+                    .padding(.top, 26)
                     .milniEntrance(2)
             }
+            nameFields
+                .padding(.top, appleSignedIn ? 20 : 34)
+                .milniEntrance(2)
 
             if let error {
                 Text(error)
@@ -422,7 +422,7 @@ struct MilniWhoView: View {
             .padding(.bottom, 10)
 
             if !appleSignedIn {
-                familyCard
+                appleLine
                     .padding(.bottom, 8)
             }
         }
@@ -430,7 +430,13 @@ struct MilniWhoView: View {
         .background(Milni.ivory.ignoresSafeArea())
         .animation(.easeInOut(duration: 0.25), value: error)
         .animation(.easeInOut(duration: 0.3), value: appleSignedIn)
-        .onAppear(perform: fillFromSession)
+        .onAppear {
+            fillFromSession()
+            // A returning family member whose name we already know skips ahead.
+            if isReady, appleSignedIn, !working {
+                go()
+            }
+        }
         .onChange(of: session.isSignedIn && !session.isAnonymous) { _, signedIn in
             if signedIn {
                 appleSignedIn = true
@@ -446,6 +452,7 @@ struct MilniWhoView: View {
         }
     }
 
+    /// The guest's name fields, always visible — Apple sign-in just fills them in.
     private var nameFields: some View {
         VStack(spacing: 26) {
             MilniUnderlineField(label: "First name", text: $firstName, placeholder: "Your first name", contentType: .givenName) {
@@ -467,34 +474,29 @@ struct MilniWhoView: View {
         }
     }
 
-    /// Family and wedding party sign in with Apple: their week follows them across
-    /// devices. A quiet card on midnight, with the compact white-outline control.
-    private var familyCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Family or wedding party?")
-                .font(Milni.cormorant(24, weight: 600))
-                .foregroundStyle(Milni.ivory)
-            Text("Sign in with Apple and your week follows you to every device.")
-                .font(Milni.inter(13))
-                .foregroundStyle(Milni.ivory.opacity(0.75))
-                .fixedSize(horizontal: false, vertical: true)
-
-            SignInWithAppleButton(.signIn) { request in
-                session.prepare(request)
-            } onCompletion: { result in
+    /// One quiet centred line under the guest button: an offer, never a wall. The real
+    /// Apple control carries the label, so the sign-in plumbing is untouched.
+    private var appleLine: some View {
+        AppleSignInGhostButton(
+            onRequest: { session.prepare($0) },
+            onCompletion: { result in
                 Task { await session.complete(result) }
+            },
+            isBusy: session.isSigningIn
+        ) {
+            HStack(spacing: 5) {
+                Text("Family or wedding party?")
+                    .foregroundStyle(Milni.muted)
+                Image(systemName: "apple.logo")
+                    .font(.system(size: 11, weight: .semibold))
+                Text("Sign in with Apple")
+                    .foregroundStyle(Milni.gold)
             }
-            .signInWithAppleButtonStyle(.whiteOutline)
-            .frame(height: 44)
-            .clipShape(Capsule())
-            .opacity(session.isSigningIn ? 0.5 : 1)
-            .disabled(session.isSigningIn)
-            .padding(.top, 2)
+            .font(Milni.inter(13, weight: 500))
+            .frame(maxWidth: .infinity)
+            .frame(height: 34)
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Milni.midnight))
-        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Family or wedding party? Sign in with Apple"))
     }
 
     private var signedInChip: some View {
@@ -511,11 +513,17 @@ struct MilniWhoView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Prefill order: the name Apple gave us, then the profile's display name —
+    /// never over anything the guest has already typed.
     private func fillFromSession() {
-        if firstName.isEmpty, let suggested = ChatJSON.clean(session.suggestedName) {
-            let parts = suggested.split(separator: " ").map(String.init)
-            firstName = parts.first ?? ""
-            if parts.count > 1 { lastName = parts.dropFirst().joined(separator: " ") }
+        if firstName.isEmpty {
+            let suggested = ChatJSON.clean(session.suggestedName)
+                ?? ChatJSON.clean(session.me?.displayName)
+            if let suggested {
+                let parts = suggested.split(separator: " ").map(String.init)
+                firstName = parts.first ?? ""
+                if parts.count > 1 { lastName = parts.dropFirst().joined(separator: " ") }
+            }
         }
         if session.isSignedIn && !session.isAnonymous {
             appleSignedIn = true

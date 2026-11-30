@@ -94,12 +94,14 @@ struct HostLookView: View {
                 HostCaps("Live preview", color: HostStyle.muted)
                 Spacer()
                 if theme.forcedDark == nil {
-                    Picker("Preview", selection: $previewDark.animation(.calm)) {
-                        Text("Light").tag(false)
-                        Text("Dark").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 140)
+                    LookSegmentPicker(
+                        options: [("light", "Light"), ("dark", "Dark")],
+                        selection: Binding(
+                            get: { previewDark ? "dark" : "light" },
+                            set: { previewDark = $0 == "dark" }
+                        )
+                    )
+                    .frame(width: 150)
                 }
             }
 

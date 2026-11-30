@@ -31,7 +31,7 @@ struct SettingsView: View {
     @State private var session = ChatSession.shared
     private let context = WeddingContext.shared
 
-    @State private var appearance = AppearancePreference.raw
+    @AppStorage(AppearancePreference.key) private var appearance: String = "system"
     @State private var areLiveActivitiesOn = EventActivityController.shared.areActivitiesEnabled
 
     @State private var isShowingWeddings = false
@@ -50,43 +50,56 @@ struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        ZStack {
-            BrandPalette.background.ignoresSafeArea()
+        NavigationStack {
+            ZStack {
+                BrandPalette.background.ignoresSafeArea()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
 
-                    profileSection
-                        .padding(.top, 30)
-                    weddingsSection
-                        .padding(.top, 42)
-                    notificationsSection
-                        .padding(.top, 42)
-                    appearanceSection
-                        .padding(.top, 42)
-                    privacySection
-                        .padding(.top, 42)
-                    storageSection
-                        .padding(.top, 42)
-                    helpSection
-                        .padding(.top, 42)
-                    accountSection
-                        .padding(.top, 42)
+                        profileSection
+                            .padding(.top, 30)
+                        weddingsSection
+                            .padding(.top, 42)
+                        notificationsSection
+                            .padding(.top, 42)
+                        appearanceSection
+                            .padding(.top, 42)
+                        privacySection
+                            .padding(.top, 42)
+                        storageSection
+                            .padding(.top, 42)
+                        helpSection
+                            .padding(.top, 42)
+                        accountSection
+                            .padding(.top, 42)
 
-                    footer
-                        .padding(.top, 46)
+                        footer
+                            .padding(.top, 46)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, ScreenChrome.contentReserve)
+                    .padding(.bottom, 48)
+                    .readableWidth()
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, ScreenChrome.contentReserve)
-                .padding(.bottom, 48)
-                .readableWidth()
-            }
-            .scrollIndicators(.hidden)
+                .scrollIndicators(.hidden)
 
-            if isResetting {
-                resettingOverlay
-                    .transition(.opacity)
+                if isResetting {
+                    resettingOverlay
+                        .transition(.opacity)
+                }
+            }
+            // The root keeps its own header; pushed pages (blocked people, reports)
+            // get the system bar with a round back button and the swipe.
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $isShowingBlocked) {
+                BlockedPeopleView()
+                    .chatPageNavigation()
+            }
+            .navigationDestination(isPresented: $isShowingReports) {
+                ReportsView()
+                    .chatPageNavigation()
             }
         }
         .animation(.softFade, value: isResetting)
@@ -96,12 +109,6 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $isShowingWeddings) {
             WeddingSwitcherSheet()
-        }
-        .fullScreenCover(isPresented: $isShowingBlocked) {
-            BlockedPeopleView()
-        }
-        .fullScreenCover(isPresented: $isShowingReports) {
-            ReportsView()
         }
         // The same confirmations the chat used to own, with their calm failure note.
         .chatAccountDialogs(isConfirmingSignOut: $isConfirmingSignOut, isConfirmingDelete: $isConfirmingDelete)
@@ -370,13 +377,14 @@ struct SettingsView: View {
                         .brandFont(.bodyText)
                         .foregroundStyle(BrandPalette.ink)
 
-                    Picker("Look", selection: $appearance) {
-                        Text("System").tag("system")
-                        Text("Light").tag("light")
-                        Text("Dark").tag("dark")
-                    }
-                    .pickerStyle(.segmented)
-                    .tint(BrandPalette.goldDeep)
+                    LookSegmentPicker(
+                        options: [
+                            ("system", "System"),
+                            ("light", "Light"),
+                            ("dark", "Dark")
+                        ],
+                        selection: $appearance
+                    )
 
                     Text("Themes with a look of their own keep it.")
                         .brandFont(.bodySmall)
@@ -384,9 +392,6 @@ struct SettingsView: View {
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .onChange(of: appearance) { _, raw in
-                AppearancePreference.raw = raw
             }
         }
     }
@@ -482,15 +487,7 @@ struct SettingsView: View {
 
             VStack(spacing: 10) {
                 ExperienceRow(
-                    symbol: "envelope",
-                    title: "Email the team",
-                    detail: "Questions about the wedding or the app."
-                ) {
-                    openURL(URL(string: "mailto:gurpreen@businessgliders.com")!)
-                }
-
-                ExperienceRow(
-                    symbol: "hand.raised.shield",
+                    symbol: "lock.shield",
                     title: "Privacy policy",
                     detail: "What the app keeps, and what it never does."
                 ) {
@@ -542,8 +539,9 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 6)
 
-                // The same quiet offer as on My Experience: keep the week across devices.
-                SaveYourSpotCard()
+                // The same quiet offer as on My Experience: keep the week across
+                // devices, dressed like every other row here.
+                AppleSignInRow()
             }
 
             VStack(spacing: 10) {
@@ -650,6 +648,91 @@ private struct DangerRow: View {
             }
         }
         .buttonStyle(PressableStyle())
+    }
+}
+
+// MARK: - Look segment picker
+
+/// The Light/Dark/System switch, drawn by hand: a capsule track with a sliding gold
+/// pill. The system segmented control turns illegible on dark themes — the gold pill
+/// with ink text reads everywhere, including in the host's Look preview.
+struct LookSegmentPicker: View {
+    let options: [(value: String, label: String)]
+    @Binding var selection: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(options, id: \.value) { option in
+                let selected = option.value == selection
+                Button {
+                    guard option.value != selection else { return }
+                    BrandHaptics.tick()
+                    withAnimation(.calm) { selection = option.value }
+                } label: {
+                    Text(option.label)
+                        .font(BrandLabel.font(size: 13, weight: selected ? .semibold : .regular))
+                        .foregroundStyle(selected ? Milni.midnight : BrandPalette.body)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(
+                            Capsule()
+                                .fill(Milni.gold)
+                                .opacity(selected ? 1 : 0)
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? [.isSelected] : [])
+            }
+        }
+        .padding(3)
+        .background(Capsule().fill(BrandPalette.hairline.opacity(0.35)))
+        .animation(.calm, value: selection)
+    }
+}
+
+// MARK: - Apple sign-in row
+
+/// The Settings account row that starts Apple sign-in, dressed like every other row.
+/// The real Apple control carries the label, so the sign-in plumbing stays official.
+struct AppleSignInRow: View {
+    @State private var session = ChatSession.shared
+
+    var body: some View {
+        AppleSignInGhostButton(
+            onRequest: { session.prepare($0) },
+            onCompletion: { result in
+                Task { await session.complete(result) }
+            },
+            isBusy: session.isSigningIn
+        ) {
+            MatteCard(cornerRadius: 22) {
+                HStack(spacing: 16) {
+                    Image(systemName: "apple.logo")
+                        .font(.system(size: 16, weight: .light))
+                        .foregroundStyle(BrandPalette.goldDeep)
+                        .frame(width: 44, height: 44)
+                        .overlay(Circle().stroke(BrandPalette.gold.opacity(0.5), lineWidth: 1))
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Sign in with Apple")
+                            .brandFont(.bodyText)
+                            .foregroundStyle(BrandPalette.ink)
+                        Text("Keep your week on every device.")
+                            .brandFont(.bodySmall)
+                            .foregroundStyle(BrandPalette.body)
+                    }
+                    .multilineTextAlignment(.leading)
+
+                    Spacer(minLength: 6)
+
+                    ExperienceChevron()
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .accessibilityLabel(Text("Sign in with Apple. Keep your week on every device."))
     }
 }
 

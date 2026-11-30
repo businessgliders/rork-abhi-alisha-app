@@ -534,10 +534,15 @@ final class ChatSession {
         SpotlightIndexer.removeAll()
         WalletPassService.shared.forget()
         await clearLocalState()
+        // The open wedding and the cached list go with the account, so the next
+        // launch starts at Welcome. (Account switches during an Apple link go
+        // through clearLocalState alone and keep the wedding open.)
+        WeddingContext.shared.forgetEverything()
         withAnimation(.calm) { phase = .signedOut }
     }
 
-    /// Forgets everything this phone knows about the account that was signed in.
+    /// Forgets everything this phone knows about the account that was signed in —
+    /// including which wedding was open, so a relaunch starts at Welcome.
     private func clearLocalState() async {
         stopWaiting()
         lateProfileTask?.cancel()
@@ -548,6 +553,10 @@ final class ChatSession {
         pendingGuestName = nil
         isNamePromptPresented = false
         suggestedName = ""
+        membershipRole = nil
+        membershipStatus = nil
+        membershipWeddingID = nil
+        isBrowsingSample = false
         defaults.removeObject(forKey: Key.pushRegistration)
         ChatOutbox.shared.reset()
         await ChatStore.shared.reset()

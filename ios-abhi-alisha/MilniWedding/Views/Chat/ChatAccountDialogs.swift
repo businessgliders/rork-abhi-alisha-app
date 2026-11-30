@@ -14,7 +14,7 @@ private struct ChatAccountDialogs: ViewModifier {
         @Bindable var account = account
 
         content
-            .alert(session.isAnonymous ? "Leave Questions & Chat?" : "Sign out of the chat?", isPresented: $isConfirmingSignOut) {
+            .alert(session.isAnonymous ? "Leave Questions & Chat?" : "Sign out of Milni?", isPresented: $isConfirmingSignOut) {
                 Button("Sign Out", role: .destructive) {
                     Task { await session.signOut() }
                 }

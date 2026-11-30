@@ -454,6 +454,17 @@ final class WeddingContext {
         }
     }
 
+    /// A full sign-out: forget the open wedding and the cached list, so the next
+    /// launch starts from Welcome rather than quietly reopening the last wedding.
+    func forgetEverything() {
+        defaults.removeObject(forKey: Key.currentWeddingID)
+        myWeddings = []
+        pendingSummary = nil
+        role = nil
+        status = nil
+        goToOnboarding(.splash)
+    }
+
     /// Called when someone signs in or out while a wedding is open.
     func sessionDidChange() {
         Task {

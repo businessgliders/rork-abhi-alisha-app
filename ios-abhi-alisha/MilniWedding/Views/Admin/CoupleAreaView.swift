@@ -411,6 +411,7 @@ struct CoupleAreaView: View {
 
     // MARK: - Your wedding
 
+    @ViewBuilder
     private var weddingSection: some View {
         section("Your wedding") {
             row("Names, dates & venue", symbol: "heart.text.square", route: .details)
@@ -422,11 +423,12 @@ struct CoupleAreaView: View {
             codeRow
             divider
             faceIDRow
-            if isAbhiAlisha {
-                divider
-                ThankYouPreviewToggle()
-                    .padding(12)
-            }
+        }
+
+        // The post-wedding toggle stands on its own, clearly separate from the
+        // wedding's settings list above.
+        if isAbhiAlisha {
+            ThankYouPreviewToggle()
         }
     }
 

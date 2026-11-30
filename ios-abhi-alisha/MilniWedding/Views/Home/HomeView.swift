@@ -16,6 +16,7 @@ struct HomeView: View {
     @State private var isShowingOutfits = false
     @State private var phase = WeddingPhase.shared
     @State private var isShowingVenues = false
+    @State private var isShowingSettings = false
     /// The wedding week's weather at the main venue, from Apple Weather.
     @State private var weddingWeather: DayWeather?
 
@@ -80,6 +81,9 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $isShowingVenues) {
             VenuesMapView()
                 .environment(store)
+        }
+        .fullScreenCover(isPresented: $isShowingSettings) {
+            SettingsView()
         }
         .animation(.calm, value: isThankYou)
         .onAppear {
@@ -206,8 +210,11 @@ struct HomeView: View {
             }
             .padding(.top, 6)
 
-            madeWithLove
+            settingsLink
                 .padding(.top, 34)
+
+            madeWithLove
+                .padding(.top, 14)
         }
         .padding(.horizontal, 22)
         .padding(.bottom, FloatingTabBar.contentReserve + 34)
@@ -228,6 +235,26 @@ struct HomeView: View {
             .shadow(color: Color.black.opacity(0.18), radius: 18, y: -4)
             .ignoresSafeArea(edges: .horizontal)
         }
+    }
+
+    /// A quiet way into Settings from the Home tab, just above the signature.
+    private var settingsLink: some View {
+        Button {
+            BrandHaptics.soft()
+            isShowingSettings = true
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 11, weight: .medium))
+                Text("Settings")
+                    .font(BrandLabel.font(size: 11, weight: .medium))
+                    .tracking(1.4)
+                    .textCase(.uppercase)
+            }
+            .foregroundStyle(BrandPalette.goldDeep.opacity(0.85))
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
     }
 
     /// The quiet signature at the very bottom of the screen.

@@ -227,7 +227,6 @@ struct ContentView: View {
             case .wedding:
                 WeddingShell()
                     .id(context.shellKey)
-                    .preferredColorScheme(resolvedScheme)
                     .transition(.opacity)
             }
 
@@ -238,6 +237,9 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.7), value: context.stage)
         .animation(.easeInOut(duration: 0.7), value: context.shellKey)
+        // On the root, not on the wedding shell alone: covers and sheets presented
+        // from here inherit the chosen look too.
+        .preferredColorScheme(resolvedScheme)
         .overlay(alignment: .top) { AccountDeletionToast() }
         .fullScreenCover(item: Bindable(context).flowRequest) { request in
             OnboardingFlow(entry: request.entry) {

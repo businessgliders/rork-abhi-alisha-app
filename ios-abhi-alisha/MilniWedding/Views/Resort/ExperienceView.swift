@@ -159,12 +159,6 @@ struct ExperienceView: View {
 
     private var weekContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if showsSaveSpot {
-                SaveYourSpotCard()
-                    .padding(.horizontal, 22)
-                    .padding(.top, 18)
-            }
-
             ExperienceTiles(
                 onOutfits: { isShowingOutfits = true },
                 onQuestions: { isShowingQuestions = true },
@@ -199,6 +193,14 @@ struct ExperienceView: View {
                 RoomRatesList(rooms: content.roomRates)
                     .padding(.horizontal, 22)
                     .padding(.top, 18)
+            }
+
+            // The quiet Apple sign-in line sits at the very end of the week,
+            // after everything a guest actually came here for.
+            if showsSaveSpot {
+                SaveYourSpotCard()
+                    .padding(.horizontal, 22)
+                    .padding(.top, 36)
             }
         }
     }
