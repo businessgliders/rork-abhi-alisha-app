@@ -403,7 +403,7 @@ final class HostAPI {
 
     // MARK: - Storage
 
-    static let assetsBucket = "wedding-assets"
+    nonisolated static let assetsBucket = "wedding-assets"
 
     /// Uploads and returns the public address of the file.
     func upload(_ data: Data, bucket: String = HostAPI.assetsBucket, path: String, contentType: String) async throws -> String {
@@ -499,7 +499,7 @@ final class HostAPI {
         )
     }
 
-    static func parseDate(_ text: String) -> Date? {
+    nonisolated static func parseDate(_ text: String) -> Date? {
         let fractional = ISO8601DateFormatter()
         fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         if let date = fractional.date(from: text) { return date }

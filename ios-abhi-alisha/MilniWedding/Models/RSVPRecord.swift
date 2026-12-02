@@ -186,7 +186,7 @@ nonisolated struct RSVPRecord: Codable, Identifiable, Hashable, Sendable {
 extension String {
     /// Drops notes that only say there's nothing to say, so the card doesn't
     /// show a "Dietary notes: none" row.
-    var meaningfulNote: String? {
+    nonisolated var meaningfulNote: String? {
         let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
         guard let value = trimmed.nonEmpty else { return nil }
         let dismissals: Set<String> = [

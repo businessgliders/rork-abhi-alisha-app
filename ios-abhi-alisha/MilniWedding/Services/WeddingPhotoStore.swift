@@ -264,7 +264,7 @@ final class WeddingPhotoStore {
             // The photo may have been retried or removed while it was in flight.
             guard let current = queue.firstIndex(where: { $0.id == job.id }) else { continue }
             if outcome.ok {
-                withAnimation(.calm) { queue.remove(at: current) }
+                _ = withAnimation(.calm) { queue.remove(at: current) }
                 WeddingPhotoDisk.saveQueue(queue)
                 WeddingPhotoProcessor.discard([job.fullName, job.thumbName])
             } else {

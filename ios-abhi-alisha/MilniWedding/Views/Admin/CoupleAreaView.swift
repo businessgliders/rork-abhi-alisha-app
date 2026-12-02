@@ -661,7 +661,7 @@ struct CoupleAreaView: View {
         } catch {
             withAnimation(fade) { self.error = error.hostMessage }
         }
-        if let loadedCode = try? await codeTask, loadedCode != nil {
+        if let loadedCode = try? await codeTask {
             withAnimation(fade) {
                 code = loadedCode
                 codeFailed = false

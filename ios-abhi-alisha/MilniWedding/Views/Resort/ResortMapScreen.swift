@@ -372,5 +372,5 @@ private struct LegendBadge: View {
 }
 
 private extension Array {
-    var nonEmpty: [Element]? { isEmpty ? nil : self }
+    nonisolated var nonEmpty: [Element]? { isEmpty ? nil : self }
 }

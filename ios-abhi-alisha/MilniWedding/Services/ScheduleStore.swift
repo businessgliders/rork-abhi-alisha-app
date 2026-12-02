@@ -33,7 +33,7 @@ final class ScheduleStore {
         weddingObserver = NotificationCenter.default.addObserver(
             forName: ActiveWedding.didSave, object: nil, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 let ref = ActiveWedding.snapshot.mainEventRef
                 if self.mainEventRef != ref { self.mainEventRef = ref }

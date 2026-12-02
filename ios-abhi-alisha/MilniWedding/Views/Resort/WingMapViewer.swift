@@ -4,7 +4,7 @@ import SwiftUI
 /// The South Wing / North Wing guide, bundled with the app.
 enum WingMapArtwork {
     static let imageName = "resort_wing_map"
-    static let pdfURL = URL(string: "https://www.avaresortcancun.com/files/6879/ava-resort-cancun-map.pdf")
+    nonisolated static let pdfURL = URL(string: "https://www.avaresortcancun.com/files/6879/ava-resort-cancun-map.pdf")
 }
 
 /// The wing map full screen: pinch, pan, double tap. Fully offline.

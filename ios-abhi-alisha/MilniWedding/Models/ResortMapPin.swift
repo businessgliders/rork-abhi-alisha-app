@@ -39,7 +39,7 @@ nonisolated struct ResortMapPin: Identifiable, Hashable, Sendable {
 extension ScheduleEvent {
     /// Where this celebration sits on the resort map, or nothing at all when the couple
     /// have hidden it or left the coordinates unset.
-    var resortMapUnitPoint: CGPoint? {
+    nonisolated var resortMapUnitPoint: CGPoint? {
         guard hideMap != true, isActive != false else { return nil }
         guard let x = resortMapX, let y = resortMapY else { return nil }
         guard (0...100).contains(x), (0...100).contains(y) else { return nil }

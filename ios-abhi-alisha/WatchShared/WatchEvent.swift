@@ -161,15 +161,15 @@ nonisolated enum WatchCeremonyKind: Sendable {
 }
 
 extension String {
-    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+    nonisolated var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    var nonEmpty: String? {
+    nonisolated var nonEmpty: String? {
         let value = trimmed
         return value.isEmpty ? nil : value
     }
 
     /// Collapses the double spaces that creep into hand-entered date strings.
-    var squeezingSpaces: String {
+    nonisolated var squeezingSpaces: String {
         trimmed
             .components(separatedBy: .whitespaces)
             .filter { !$0.isEmpty }

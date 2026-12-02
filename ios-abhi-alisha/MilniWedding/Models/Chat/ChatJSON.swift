@@ -27,7 +27,7 @@ nonisolated enum ChatJSON {
     }()
 
     /// Reads any of the timestamp shapes Postgres and Realtime produce.
-    static func parseDate(_ raw: String) -> Date? {
+    nonisolated static func parseDate(_ raw: String) -> Date? {
         var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
         if text.count >= 11, text[text.index(text.startIndex, offsetBy: 10)] == " " {

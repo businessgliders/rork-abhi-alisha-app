@@ -232,9 +232,9 @@ nonisolated struct ScheduleEvent: Codable, Identifiable, Hashable, Sendable {
 }
 
 extension String {
-    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+    nonisolated var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    var nonEmpty: String? {
+    nonisolated var nonEmpty: String? {
         let value = trimmed
         return value.isEmpty ? nil : value
     }
@@ -242,7 +242,7 @@ extension String {
     /// Turns the em and en dashes used as connectors in hand-written copy into a comma,
     /// so "celebrations — an elegant evening" reads "celebrations, an elegant evening".
     /// An en dash between two numbers ("6–9 PM") is a range and is left alone.
-    var withoutDashes: String {
+    nonisolated var withoutDashes: String {
         let rangeMark = "\u{E000}"
         var text = self
         text = text.replacingOccurrences(of: #"(\d)\s*–\s*(\d)"#, with: "$1" + rangeMark + "$2", options: .regularExpression)
@@ -257,7 +257,7 @@ extension String {
     }
 
     /// Collapses the double spaces that creep into hand-entered date strings.
-    var squeezingSpaces: String {
+    nonisolated var squeezingSpaces: String {
         trimmed
             .components(separatedBy: .whitespaces)
             .filter { !$0.isEmpty }
