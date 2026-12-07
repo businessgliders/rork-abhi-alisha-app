@@ -686,7 +686,6 @@ struct MilniWelcomeView: View {
     var rsvp: RSVPRecord? = nil
     let enter: () -> Void
 
-    @State private var push = PushRegistrar.shared
     @State private var open = false
     @State private var showText = false
     @State private var buttonsHeight: CGFloat = 0
@@ -770,28 +769,14 @@ struct MilniWelcomeView: View {
         }
     }
 
+    /// One way in. Updates are asked for once, by the Wedding Updates sheet that rises
+    /// on Home a moment after the guest lands.
     private var buttons: some View {
-        VStack(spacing: 10) {
-            if push.isEnabled {
-                Button("Enter the wedding") {
-                    BrandHaptics.soft()
-                    enter()
-                }
-                .buttonStyle(.milniPrimary)
-            } else {
-                Button {
-                    BrandHaptics.soft()
-                    push.markOffered()
-                    push.isExplainerPresented = true
-                } label: {
-                    Label("Turn on updates", systemImage: "bell")
-                }
-                .buttonStyle(.milniPrimary)
-
-                Button("Not now", action: enter)
-                    .buttonStyle(.milniTertiary)
-            }
+        Button("Enter the wedding") {
+            BrandHaptics.soft()
+            enter()
         }
+        .buttonStyle(.milniPrimary)
         .milniSides()
         .padding(.bottom, 8)
         .opacity(showText ? 1 : 0)
