@@ -1,33 +1,4 @@
-import AuthenticationServices
 import SwiftUI
-import AuthenticationServices
-
-// MARK: - Apple sign-in, our label
-
-/// The real Apple sign-in control carrying our own label: Apple's button stays in the
-/// hierarchy and does the work (nearly invisible, still very much tappable), while the
-/// visible layer is ours. This keeps the official sign-in plumbing everywhere we want
-/// custom wording.
-struct AppleSignInGhostButton<Label: View>: View {
-    let onRequest: (ASAuthorizationAppleIDRequest) -> Void
-    let onCompletion: (Result<ASAuthorization, Error>) -> Void
-    var isBusy = false
-    @ViewBuilder let label: () -> Label
-
-    var body: some View {
-        SignInWithAppleButton(.signIn, onRequest: onRequest, onCompletion: onCompletion)
-            .signInWithAppleButtonStyle(.black)
-            .frame(maxWidth: .infinity)
-            .opacity(0.02)
-            .overlay {
-                label()
-                    .allowsHitTesting(false)
-                    .opacity(isBusy ? 0.5 : 1)
-                    .accessibilityHidden(true)
-            }
-            .disabled(isBusy)
-    }
-}
 
 // MARK: - Save your spot
 
@@ -53,13 +24,7 @@ struct SaveYourSpotCard: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 6) {
-                AppleSignInGhostButton(
-                    onRequest: { session.prepare($0) },
-                    onCompletion: { result in
-                        Task { await session.complete(result) }
-                    },
-                    isBusy: session.isSigningIn
-                ) {
+                AppleSignInLinkButton {
                     HStack(spacing: 8) {
                         Image(systemName: "apple.logo")
                             .font(.system(size: 12, weight: .semibold))

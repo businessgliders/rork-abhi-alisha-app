@@ -461,42 +461,43 @@ struct MilniWhoView: View {
             MilniUnderlineField(label: "Last name", text: $lastName, placeholder: "Optional", contentType: .familyName) {
                 go()
             }
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "lock")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Milni.goldText)
-                    .padding(.top, 2)
-                Text("The couple approves guests before the family chat opens.")
-                    .font(Milni.inter(13))
-                    .foregroundStyle(Milni.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+            // Only when the couple reviews guests; auto-approving weddings (like A&A)
+            // let everyone straight in, so the line would be untrue there.
+            if summary.autoApprove == false {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "lock")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Milni.goldText)
+                        .padding(.top, 2)
+                    Text("The couple approves guests before the family chat opens.")
+                        .font(Milni.inter(13))
+                        .foregroundStyle(Milni.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }
 
-    /// One quiet centred line under the guest button: an offer, never a wall. The real
-    /// Apple control carries the label, so the sign-in plumbing is untouched.
+    /// One quiet centred line under the guest button: plain text plus a gold link that
+    /// starts the shared Apple sign-in helper. No card, nothing hidden behind it.
     private var appleLine: some View {
-        AppleSignInGhostButton(
-            onRequest: { session.prepare($0) },
-            onCompletion: { result in
-                Task { await session.complete(result) }
-            },
-            isBusy: session.isSigningIn
-        ) {
-            HStack(spacing: 5) {
-                Text("Family or wedding party?")
-                    .foregroundStyle(Milni.muted)
-                Image(systemName: "apple.logo")
-                    .font(.system(size: 11, weight: .semibold))
-                Text("Sign in with Apple")
-                    .foregroundStyle(Milni.gold)
+        HStack(spacing: 5) {
+            Text("Family or wedding party?")
+                .foregroundStyle(Milni.muted)
+            AppleSignInLinkButton {
+                HStack(spacing: 4) {
+                    Image(systemName: "apple.logo")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text("Sign in with Apple")
+                }
+                .foregroundStyle(Milni.gold)
             }
-            .font(Milni.inter(13, weight: 500))
-            .frame(maxWidth: .infinity)
-            .frame(height: 34)
+            .accessibilityLabel(Text("Sign in with Apple"))
+            .accessibilityHint(Text("For family or the wedding party"))
         }
-        .accessibilityLabel(Text("Family or wedding party? Sign in with Apple"))
+        .font(Milni.inter(13, weight: 500))
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
     }
 
     private var signedInChip: some View {

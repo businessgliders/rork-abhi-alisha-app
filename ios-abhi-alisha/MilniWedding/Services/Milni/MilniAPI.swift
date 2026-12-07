@@ -23,6 +23,8 @@ nonisolated struct WeddingSummary: Identifiable, Hashable, Sendable {
     var rsvpURL: String?
     var latitude: Double?
     var longitude: Double?
+    /// `weddings.auto_approve`, when the row carried it (nil when the source doesn't say).
+    var autoApprove: Bool?
 
     /// Never a bare "&" and never empty: a missing name falls back to the title,
     /// then to a sane placeholder.
@@ -100,6 +102,7 @@ nonisolated struct WeddingSummary: Identifiable, Hashable, Sendable {
         rsvpURL = MilniJSON.string(wedding["rsvp_url"])
         latitude = MilniJSON.double(wedding["lat"])
         longitude = MilniJSON.double(wedding["lng"])
+        autoApprove = wedding["auto_approve"] as? Bool
         if title.isEmpty { title = coupleNames }
     }
 

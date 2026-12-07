@@ -693,18 +693,10 @@ struct LookSegmentPicker: View {
 // MARK: - Apple sign-in row
 
 /// The Settings account row that starts Apple sign-in, dressed like every other row.
-/// The real Apple control carries the label, so the sign-in plumbing stays official.
+/// A plain button that starts the shared Apple sign-in helper.
 struct AppleSignInRow: View {
-    @State private var session = ChatSession.shared
-
     var body: some View {
-        AppleSignInGhostButton(
-            onRequest: { session.prepare($0) },
-            onCompletion: { result in
-                Task { await session.complete(result) }
-            },
-            isBusy: session.isSigningIn
-        ) {
+        AppleSignInLinkButton {
             MatteCard(cornerRadius: 22) {
                 HStack(spacing: 16) {
                     Image(systemName: "apple.logo")
