@@ -19,6 +19,10 @@ struct ExperienceView: View {
     /// The two halves of the tab: the guest's own week, and where everyone is staying.
     @State private var isStayTab = false
     @State private var session = ChatSession.shared
+    @State private var isShowingSignIn = false
+    /// "Saved. Your week now follows your Apple ID." after a guest signs in.
+    @State private var savedToast: String?
+    @State private var toastTask: Task<Void, Never>?
 
     private static let topAnchor = "experience.top"
     private static let resortAnchor = "experience.resort"
@@ -56,6 +60,22 @@ struct ExperienceView: View {
         .fullScreenCover(isPresented: $isShowingPacking) {
             PackingListView()
                 .environment(schedule)
+        }
+        .sheet(isPresented: $isShowingSignIn) {
+            AppleSignInSheet()
+        }
+        .overlay(alignment: .top) {
+            if let savedToast {
+                ChatToast(text: savedToast)
+                    .padding(.top, 8)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .onChange(of: isGuest) { wasGuest, isGuestNow in
+            // Sign-in landed: close the sheet and say so.
+            guard wasGuest, !isGuestNow else { return }
+            isShowingSignIn = false
+            showSavedToast()
         }
     }
 
@@ -118,8 +138,8 @@ struct ExperienceView: View {
     /// The all-venues Apple map, which the couple can tuck away.
     private var showsVenuesMap: Bool { hasVenues && WeddingContext.shared.guestSettings.showAppleMap }
 
-    /// A name-only guest who hasn't waved the offer away.
-    private var showsSaveSpot: Bool { session.isAnonymous && !SaveYourSpotCard.isHidden }
+    /// A name-only guest (or nobody signed in yet): offered Sign in with Apple.
+    private var isGuest: Bool { session.isAnonymous || !session.isSignedIn }
 
     private var page: some View {
         ScrollView {
@@ -191,13 +211,6 @@ struct ExperienceView: View {
                     .padding(.top, 18)
             }
 
-            // The quiet Apple sign-in line sits at the very end of the week,
-            // after everything a guest actually came here for.
-            if showsSaveSpot {
-                SaveYourSpotCard()
-                    .padding(.horizontal, 22)
-                    .padding(.top, 36)
-            }
         }
     }
 
@@ -283,8 +296,45 @@ struct ExperienceView: View {
 
                 GoldRule(width: 58, alignment: .leading)
                     .padding(.top, 2)
+
+                if isGuest {
+                    guestLine
+                        .padding(.top, 6)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            ExperienceAccountBadge(isGuest: isGuest) { isShowingSignIn = true }
+        }
+        .animation(.calm, value: isGuest)
+    }
+
+    /// One muted line under the title for guests; opens the same sheet as the pill.
+    private var guestLine: some View {
+        Button {
+            BrandHaptics.tick()
+            isShowingSignIn = true
+        } label: {
+            Text("You're a guest on this phone. Family or wedding party? Keep your week on every device \(Image(systemName: "chevron.right"))")
+                .font(BrandLabel.font(size: 13, weight: .regular))
+                .foregroundStyle(BrandPalette.body)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Opens Sign in with Apple."))
+    }
+
+    private func showSavedToast() {
+        toastTask?.cancel()
+        withAnimation(.calm) { savedToast = String(localized: "Saved. Your week now follows your Apple ID.") }
+        toastTask = Task {
+            try? await Task.sleep(for: .seconds(3.5))
+            guard !Task.isCancelled else { return }
+            withAnimation(.calm) { savedToast = nil }
         }
     }
 
