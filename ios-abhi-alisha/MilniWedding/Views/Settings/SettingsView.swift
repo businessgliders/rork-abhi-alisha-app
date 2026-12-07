@@ -30,6 +30,43 @@ nonisolated enum AppearancePreference {
     }
 }
 
+/// The phone's light or dark setting, kept current while Milni is open (Control
+/// Centre, Auto at sunset) rather than only when Milni comes back to the front.
+/// SwiftUI pins the app's chosen look on the whole scene, so nothing inside the app
+/// hears the phone change; only the screen reports it. It is read once a second
+/// while Milni is in front, which costs next to nothing.
+@MainActor @Observable final class PhoneAppearance {
+    static let shared = PhoneAppearance()
+
+    private(set) var scheme: ColorScheme = AppearancePreference.phoneScheme()
+    @ObservationIgnored private var timer: Timer?
+
+    private init() {}
+
+    /// Re-reads the phone now and keeps reading while the app is active.
+    func refresh() {
+        update()
+        guard timer == nil else { return }
+        let timer = Timer(timeInterval: 1, repeats: true) { _ in
+            MainActor.assumeIsolated { PhoneAppearance.shared.update() }
+        }
+        timer.tolerance = 0.3
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    /// Stops reading while Milni is in the background.
+    func pause() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    private func update() {
+        let now = AppearancePreference.phoneScheme()
+        if now != scheme { scheme = now }
+    }
+}
+
 /// The pages Settings pushes. One stack, so every page gets the system back button
 /// and the swipe back.
 enum SettingsRoute: Hashable {
@@ -62,7 +99,7 @@ struct SettingsView: View {
                 // always pick up a change made from inside it.
                 .preferredColorScheme(context.colorScheme
                     ?? AppearancePreference.scheme(for: appearance)
-                    ?? AppearancePreference.phoneScheme())
+                    ?? PhoneAppearance.shared.scheme)
         }
     }
 
