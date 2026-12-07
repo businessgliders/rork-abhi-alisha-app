@@ -92,6 +92,9 @@ struct HomeView: View {
         .onChange(of: router.pendingRSVP) { _, _ in
             openRSVPIfAsked()
         }
+        .onReceive(NotificationCenter.default.publisher(for: RSVPService.matchChanged)) { _ in
+            syncMatch()
+        }
         .task {
             await store.refresh()
         }

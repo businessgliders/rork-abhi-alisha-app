@@ -160,7 +160,15 @@ struct RSVPLookupSheet: View {
     // MARK: - Behaviour
 
     private func restoreLastMatch() {
-        guard match == nil, let cached = RSVPService.shared.lastMatch else { return }
+        guard match == nil else { return }
+        guard let cached = RSVPService.shared.lastMatch else {
+            // No reply yet: start from the name they joined with.
+            if name.isEmpty, let mine = ChatSession.shared.me?.displayName?
+                .trimmingCharacters(in: .whitespacesAndNewlines), !mine.isEmpty {
+                name = mine
+            }
+            return
+        }
         isCheckDrawn = true
         match = cached
         if let guestName = cached.guestName { name = guestName }

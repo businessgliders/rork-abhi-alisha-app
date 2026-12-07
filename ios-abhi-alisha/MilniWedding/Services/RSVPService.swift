@@ -51,6 +51,16 @@ nonisolated struct RSVPService: Sendable {
     /// Forget the remembered party, so a shared phone doesn't keep someone else's reply.
     func forgetLastMatch() {
         cache.clear()
+        Self.announceChange()
+    }
+
+    /// Home listens, so a match confirmed during onboarding shows straight away.
+    static let matchChanged = Notification.Name("RSVPService.matchChanged")
+
+    private static func announceChange() {
+        Task { @MainActor in
+            NotificationCenter.default.post(name: matchChanged, object: nil)
+        }
     }
 
     private func cachedMatch(for needle: String) -> Outcome? {
@@ -132,6 +142,7 @@ extension RSVPService {
         if let data = try? JSONEncoder().encode([record]) {
             cache.save(data)
         }
+        Self.announceChange()
     }
 
     private func callLookup(_ payload: [String: JSONValue]) async -> WeddingFunctions.Reply? {

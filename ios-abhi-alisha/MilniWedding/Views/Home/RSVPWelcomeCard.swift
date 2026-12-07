@@ -139,6 +139,10 @@ struct RSVPWelcomeCard: View {
         names.append(contentsOf: record.partyMembers)
 
         guard !names.isEmpty else { return record.partyLine }
+        // A guest-list match carries one masked name plus a head count: show both.
+        if names.count == 1, let count = record.partyLine {
+            return "\(names[0])  ·  \(count)"
+        }
         return names.formatted(.list(type: .and, width: .standard))
     }
 }
