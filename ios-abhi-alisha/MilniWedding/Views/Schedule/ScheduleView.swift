@@ -24,8 +24,8 @@ struct ScheduleView: View {
     @State private var isShowingCalendarTip = false
     @State private var containerSize: CGSize = .zero
     @State private var calendarIconX: CGFloat = 0
-    @State private var calendarButtonWidth: CGFloat = 0
-    @AppStorage("schedule.calendarTipSeen") private var hasSeenCalendarTip = false
+    @State private var calendarButtonSize: CGSize = .zero
+    @State private var wedding = WeddingContext.shared
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     /// iPad held upright: a tall card with room to spare below the description.
@@ -82,7 +82,7 @@ struct ScheduleView: View {
             openPendingEventIfNeeded()
         }
         .onAppear(perform: openPendingEventIfNeeded)
-        .task(id: isActive) {
+        .task(id: "\(isActive)-\(wedding.weddingID)") {
             await showCalendarTipIfNeeded()
         }
         .task(id: selectedEvent?.id) {
@@ -198,16 +198,17 @@ struct ScheduleView: View {
             .disabled(calendar.isAddingAll)
             .accessibilityHint(isAdded ? "Tap to update your calendar" : "Adds every celebration with an alert an hour before")
             .coordinateSpace(.named(Self.calendarSpace))
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { calendarButtonWidth = $0 }
-            // The tip hangs from the button itself: the arrow's point touches its lower
-            // edge, directly beneath the calendar glyph.
-            .overlay(alignment: .bottom) {
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { calendarButtonSize = $0 }
+            // The tip hangs from the button itself: it starts at the button's lower edge
+            // (so it never covers the label) and its arrow points up at the calendar glyph.
+            .overlay(alignment: .top) {
                 if isShowingCalendarTip {
                     CalendarTip(
-                        arrowOffset: calendarIconX - calendarButtonWidth / 2,
+                        arrowOffset: calendarIconX - calendarButtonSize.width / 2,
                         onDismiss: dismissCalendarTip
                     )
-                    .alignmentGuide(.bottom) { $0[.top] + 1 }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, calendarButtonSize.height + 2)
                     .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
                 }
             }
@@ -231,24 +232,26 @@ struct ScheduleView: View {
         .animation(.softFade, value: calendarMessage)
     }
 
-    /// The first time the guest lands on Schedule, a small note points at the button.
+    /// The first time the guest lands on a wedding's Schedule, a small note hangs under
+    /// the calendar button. It stays until the guest closes it or taps the button; after
+    /// that it never returns for this wedding.
     private func showCalendarTipIfNeeded() async {
-        guard isActive, !hasSeenCalendarTip, !isPast, !events.isEmpty, !ScreenshotCapture.isActive else { return }
+        if isShowingCalendarTip, !isActive { isShowingCalendarTip = false }
+        let id = wedding.weddingID
+        guard isActive, !CalendarTipMemory.hasSeen(id), !isPast, !events.isEmpty, !ScreenshotCapture.isActive else { return }
         try? await Task.sleep(for: .milliseconds(900))
-        guard !Task.isCancelled, !hasSeenCalendarTip else { return }
-        hasSeenCalendarTip = true
+        guard !Task.isCancelled, !CalendarTipMemory.hasSeen(id) else { return }
         withAnimation(.calm) { isShowingCalendarTip = true }
-        try? await Task.sleep(for: .seconds(6))
-        guard !Task.isCancelled else { return }
-        withAnimation(.softFade) { isShowingCalendarTip = false }
     }
 
     private func dismissCalendarTip() {
         BrandHaptics.tick()
+        CalendarTipMemory.markSeen(wedding.weddingID)
         withAnimation(.softFade) { isShowingCalendarTip = false }
     }
 
     private func addAllToCalendar() {
+        CalendarTipMemory.markSeen(wedding.weddingID)
         if isShowingCalendarTip { withAnimation(.softFade) { isShowingCalendarTip = false } }
         BrandHaptics.soft()
         Task {
@@ -452,5 +455,24 @@ struct ScheduleView: View {
         let weather = await WeddingWeather.shared.weather(key: event.id, for: date, at: place)
         WeatherChipShelf.store(weather?.shelfChip, for: event.id)
         return weather
+    }
+}
+
+/// Remembers, per wedding, that the guest has dealt with the calendar tip.
+enum CalendarTipMemory {
+    private static let key = "schedule.calendarTipSeen.byWedding"
+
+    static func hasSeen(_ weddingID: String) -> Bool {
+        seen.contains(weddingID.lowercased())
+    }
+
+    static func markSeen(_ weddingID: String) {
+        var ids = seen
+        ids.insert(weddingID.lowercased())
+        UserDefaults.standard.set(Array(ids), forKey: key)
+    }
+
+    private static var seen: Set<String> {
+        Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
     }
 }
