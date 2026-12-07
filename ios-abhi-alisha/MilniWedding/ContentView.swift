@@ -19,48 +19,21 @@ struct WeddingShell: View {
     @State private var admin = AdminSession()
     @State private var areaRequest = AdminSession.request
     @State private var selection: AppTab = .home
+    @State private var sidebarVisibility: NavigationSplitViewVisibility = .all
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         @Bindable var push = push
         @Bindable var admin = admin
 
-        ZStack(alignment: .bottom) {
-            BrandPalette.background.ignoresSafeArea()
-
-            ZStack {
-                ForEach(AppTab.allCases) { tab in
-                    screen(for: tab)
-                        .opacity(selection == tab ? 1 : 0)
-                        .allowsHitTesting(selection == tab)
-                        .accessibilityHidden(selection != tab)
-                }
+        Group {
+            if horizontalSizeClass == .regular {
+                sidebarLayout
+            } else {
+                barLayout
             }
-            .animation(.softFade, value: selection)
-            // Pinned to the window, so a screen that runs taller on a short wide window
-            // (the folding iPhone's inner screen) can never push the chrome or the tab
-            // bar outside the safe area. Top-aligned: an oversized screen may only
-            // overflow downward (under the tab bar); centring it would shift every
-            // header upward by half the overflow (the −30 pt header bug).
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
-
-            if !isReadingThread {
-                FloatingTabBar(selection: $selection)
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-            }
-
-#if DEBUG && targetEnvironment(simulator)
-            // Screenshot mode: the Siri / Spotlight composite for the captures.
-            if ScreenshotFixture.target == "siri" {
-                ScreenshotFixtureSiriScreen()
-                    .transition(.opacity)
-            }
-#endif
-        }
-        .animation(.calm, value: isReadingThread)
-        .overlay(alignment: .top) {
-            ScreenChrome(showsCrest: selection == .home, onHost: { admin.requestEntry() })
         }
         .sheet(isPresented: $push.isExplainerPresented) {
             NotificationExplainerSheet()
@@ -156,6 +129,93 @@ struct WeddingShell: View {
         }
     }
 
+    // MARK: Layouts
+
+    /// iPhone (compact width): the screens under a floating glass bar, with Chat in its
+    /// own round button beside it.
+    private var barLayout: some View {
+        ZStack(alignment: .bottom) {
+            BrandPalette.background.ignoresSafeArea()
+
+            screens
+
+            if !isReadingThread {
+                FloatingTabBar(selection: $selection, unreadCount: unreadChats)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+
+#if DEBUG && targetEnvironment(simulator)
+            // Screenshot mode: the Siri / Spotlight composite for the captures.
+            if ScreenshotFixture.target == "siri" {
+                ScreenshotFixtureSiriScreen()
+                    .transition(.opacity)
+            }
+#endif
+        }
+        .animation(.calm, value: isReadingThread)
+        .overlay(alignment: .top) {
+            ScreenChrome(showsCrest: selection == .home, onHost: { admin.requestEntry() })
+        }
+    }
+
+    /// iPhone Duo open (regular width): the system sidebar, like Mail and Notes, with
+    /// its own button to collapse it.
+    private var sidebarLayout: some View {
+        NavigationSplitView(columnVisibility: $sidebarVisibility) {
+            ShellSidebar(selection: $selection, unreadCount: unreadChats)
+                .navigationSplitViewColumnWidth(min: 240, ideal: 270, max: 320)
+        } detail: {
+            ZStack(alignment: .top) {
+                BrandPalette.background.ignoresSafeArea()
+                screens
+            }
+            .overlay(alignment: .top) {
+                ScreenChrome(showsCrest: selection == .home, showsSwitcher: false,
+                             onHost: { admin.requestEntry() })
+            }
+            .toolbarBackground(.hidden, for: .navigationBar)
+        }
+        .navigationSplitViewStyle(.balanced)
+        .overlay(alignment: .topLeading) {
+            // The screens hide the column's own bar, so the way back to a collapsed
+            // sidebar is drawn here, where the system puts it. On the window rather
+            // than the column, so it keeps clear of the sample-wedding banner.
+            if sidebarVisibility == .detailOnly {
+                SidebarRevealButton {
+                    withAnimation(.calm) { sidebarVisibility = .all }
+                }
+                .padding(.leading, 16)
+                .padding(.top, 6)
+                .transition(.opacity)
+            }
+        }
+    }
+
+    /// Every section stays alive at once, so each keeps its own state; only the
+    /// selected one shows.
+    private var screens: some View {
+        ZStack {
+            ForEach(AppTab.allCases) { tab in
+                screen(for: tab)
+                    .opacity(selection == tab ? 1 : 0)
+                    .allowsHitTesting(selection == tab)
+                    .accessibilityHidden(selection != tab)
+            }
+        }
+        .animation(.softFade, value: selection)
+        // Pinned to the window, so a screen that runs taller on a short wide window
+        // (the folding iPhone's inner screen) can never push the chrome or the tab
+        // bar outside the safe area. Top-aligned: an oversized screen may only
+        // overflow downward (under the tab bar); centring it would shift every
+        // header upward by half the overflow (the −30 pt header bug).
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+    }
+
+    /// Conversations with something new, for Chat's badge.
+    private var unreadChats: Int {
+        chat.conversations.filter { chat.isUnread($0) }.count
+    }
+
     /// A notification tap asked for a landing; it is only acted on once this root view
     /// is alive, so a tap that wakes the app waits for it to finish loading. Any open
     /// couple's area steps aside for it.
@@ -202,7 +262,119 @@ struct WeddingShell: View {
             StoryView()
         case .resort:
             ExperienceView(isActive: selection == .resort)
+        case .settings:
+            SettingsView(isTab: true)
         }
+    }
+}
+
+// MARK: - Sidebar
+
+/// Brings a collapsed sidebar back, in the system's sidebar symbol.
+private struct SidebarRevealButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            BrandHaptics.tick()
+            action()
+        } label: {
+            Image(systemName: "sidebar.left")
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(BrandPalette.ink)
+                .frame(width: 44, height: 44)
+                .background {
+                    if #available(iOS 26.0, *) {
+                        Circle().fill(Color.clear).glassEffect(.regular, in: .circle)
+                    } else {
+                        Circle().fill(.ultraThinMaterial)
+                    }
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Show sidebar")
+    }
+}
+
+/// The Duo's sidebar: the wedding switcher on top, the sections, and Settings set apart
+/// at the bottom.
+private struct ShellSidebar: View {
+    @Binding var selection: AppTab
+    let unreadCount: Int
+
+    var body: some View {
+        List {
+            Section {
+                WeddingSwitcherCapsule(isOnPhoto: false)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 10, trailing: 4))
+            }
+
+            Section {
+                ForEach(AppTab.sidebarTabs) { tab in
+                    row(tab)
+                }
+            }
+        }
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        .background(BrandPalette.background.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Rectangle()
+                    .fill(BrandPalette.hairline)
+                    .frame(height: 1)
+                    .padding(.horizontal, 20)
+                row(.settings)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+            }
+            .background(BrandPalette.background)
+        }
+        .navigationTitle("Milni")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func row(_ tab: AppTab) -> some View {
+        let isSelected = tab == selection
+        return Button {
+            guard tab != selection else { return }
+            BrandHaptics.tick()
+            withAnimation(.calm) { selection = tab }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: tab.symbolName)
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(isSelected ? BrandPalette.goldDeep : BrandPalette.body)
+                    .frame(width: 26)
+                Text(tab.title)
+                    .brandFont(.bodyText)
+                    .foregroundStyle(BrandPalette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 6)
+                if tab == .chat, unreadCount > 0 {
+                    Text(unreadCount > 99 ? "99+" : "\(unreadCount)")
+                        .font(.system(size: 12, weight: .bold).monospacedDigit())
+                        .foregroundStyle(BrandPalette.ink)
+                        .padding(.horizontal, 7)
+                        .frame(minHeight: 22)
+                        .background(Capsule().fill(BrandPalette.gold))
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(BrandPalette.gold.opacity(isSelected ? 0.16 : 0))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 2, leading: 4, bottom: 2, trailing: 4))
+        .accessibilityLabel(tab == .chat && unreadCount > 0 ? "Chat, \(unreadCount) unread" : tab.title)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

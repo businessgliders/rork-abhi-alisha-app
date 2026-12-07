@@ -16,7 +16,6 @@ struct ExperienceView: View {
     @State private var isShowingVenues = false
     @State private var isShowingToast = false
     @State private var isShowingPacking = false
-    @State private var isShowingSettings = false
     /// The two halves of the tab: the guest's own week, and where everyone is staying.
     @State private var isStayTab = false
     @State private var session = ChatSession.shared
@@ -57,9 +56,6 @@ struct ExperienceView: View {
         .fullScreenCover(isPresented: $isShowingPacking) {
             PackingListView()
                 .environment(schedule)
-        }
-        .fullScreenCover(isPresented: $isShowingSettings) {
-            SettingsView()
         }
     }
 
@@ -289,20 +285,6 @@ struct ExperienceView: View {
                     .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            Button {
-                BrandHaptics.soft()
-                isShowingSettings = true
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(BrandPalette.goldDeep)
-                    .frame(width: 36, height: 36)
-                    .background(Circle().fill(BrandPalette.card))
-                    .overlay(Circle().stroke(BrandPalette.hairline, lineWidth: 1))
-            }
-            .accessibilityLabel("Settings")
-            .padding(.top, 4)
         }
     }
 

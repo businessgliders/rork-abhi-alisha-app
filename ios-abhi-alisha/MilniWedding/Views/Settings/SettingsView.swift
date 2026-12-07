@@ -40,6 +40,10 @@ enum SettingsRoute: Hashable {
 /// Settings: a short root of rows, each opening its own page — Account, Your weddings,
 /// Notifications, Appearance, Privacy & safety, Storage, Help & legal.
 struct SettingsView: View {
+    /// Shown as a tab of the app (build 37) rather than as a cover: no close button,
+    /// room for the tab bar, and "close" returns to the Settings root.
+    var isTab = false
+
     @Environment(\.dismiss) private var dismiss
 
     @State private var session = ChatSession.shared
@@ -50,6 +54,19 @@ struct SettingsView: View {
     @State private var cacheBytes = SettingsCache.totalBytes()
 
     var body: some View {
+        if isTab {
+            stack
+        } else {
+            stack
+                // Set here as well as on the root: a cover already on screen doesn't
+                // always pick up a change made from inside it.
+                .preferredColorScheme(context.colorScheme
+                    ?? AppearancePreference.scheme(for: appearance)
+                    ?? AppearancePreference.phoneScheme())
+        }
+    }
+
+    private var stack: some View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -99,20 +116,27 @@ struct SettingsView: View {
                 .readableWidth()
             }
             .scrollIndicators(.hidden)
+            .safeAreaPadding(.bottom, barClearance)
             .background(BrandPalette.background.ignoresSafeArea())
             // The root keeps its own header; pushed pages get the system bar.
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: SettingsRoute.self) { route in
                 page(route)
+                    .safeAreaPadding(.bottom, barClearance)
             }
             .onAppear { cacheBytes = SettingsCache.totalBytes() }
         }
         .tint(BrandPalette.goldDeep)
-        // Set here as well as on the root: a cover already on screen doesn't always
-        // pick up a change made from inside it.
-        .preferredColorScheme(context.colorScheme
-            ?? AppearancePreference.scheme(for: appearance)
-            ?? AppearancePreference.phoneScheme())
+    }
+
+    /// As a tab, every page (pushed ones too) keeps clear of the floating bar.
+    private var barClearance: CGFloat {
+        isTab ? FloatingTabBar.contentReserve : 0
+    }
+
+    /// Leaves Settings: a cover closes; the tab goes back to its root page.
+    private func close() {
+        if isTab { path = [] } else { dismiss() }
     }
 
     @ViewBuilder
@@ -120,7 +144,7 @@ struct SettingsView: View {
         switch route {
         case .account: SettingsAccountPage()
         case .weddings:
-            WeddingSwitcherSheet(pageTitle: "Your weddings", closeSettings: { dismiss() })
+            WeddingSwitcherSheet(pageTitle: "Your weddings", closeSettings: { close() })
                 .chatPageNavigation()
         case .notifications: SettingsNotificationsPage()
         case .appearance: SettingsAppearancePage()
@@ -147,18 +171,20 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button {
-                BrandHaptics.soft()
-                dismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(BrandPalette.goldDeep)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(BrandPalette.card).padding(4))
-                    .overlay(Circle().stroke(BrandPalette.hairline, lineWidth: 1).padding(4))
+            if !isTab {
+                Button {
+                    BrandHaptics.soft()
+                    close()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(BrandPalette.goldDeep)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(BrandPalette.card).padding(4))
+                        .overlay(Circle().stroke(BrandPalette.hairline, lineWidth: 1).padding(4))
+                }
+                .accessibilityLabel("Close settings")
             }
-            .accessibilityLabel("Close settings")
         }
     }
 

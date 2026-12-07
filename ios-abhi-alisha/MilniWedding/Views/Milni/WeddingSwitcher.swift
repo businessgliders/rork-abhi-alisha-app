@@ -4,8 +4,14 @@ import SwiftUI
 
 /// Home's top-left capsule: the wedding's monogram and title. Opens the switcher.
 struct WeddingSwitcherCapsule: View {
+    /// Over Home's photograph (white on dark glass) or on a plain page such as the
+    /// sidebar (ink on a matte card).
+    var isOnPhoto = true
+
     private let context = WeddingContext.shared
     @State private var isPresented = false
+
+    private var textColor: Color { isOnPhoto ? .white : BrandPalette.ink }
 
     var body: some View {
         Button {
@@ -13,14 +19,16 @@ struct WeddingSwitcherCapsule: View {
             isPresented = true
         } label: {
             HStack(spacing: 8) {
-                SwitcherMark(snapshot: context.snapshot, size: 26, ring: Color(hex: 0xE6CF9A), ink: .white, initialsColor: .white)
+                SwitcherMark(snapshot: context.snapshot, size: 26,
+                             ring: isOnPhoto ? Color(hex: 0xE6CF9A) : BrandPalette.gold,
+                             ink: textColor, initialsColor: textColor)
                 Text(context.snapshot.coupleNames)
                     .font(Milni.inter(13, weight: 600))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(textColor)
                     .lineLimit(1)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(textColor.opacity(0.85))
             }
             .padding(.leading, 5)
             .padding(.trailing, 12)
@@ -42,7 +50,10 @@ struct WeddingSwitcherCapsule: View {
 extension WeddingSwitcherCapsule {
     @ViewBuilder
     fileprivate var glass: some View {
-        if #available(iOS 26.0, *) {
+        if !isOnPhoto {
+            Capsule().fill(BrandPalette.card)
+                .overlay(Capsule().stroke(BrandPalette.hairline, lineWidth: 1))
+        } else if #available(iOS 26.0, *) {
             Capsule().fill(Color.clear)
                 .glassEffect(.regular.tint(Color.black.opacity(0.18)), in: .capsule)
         } else {

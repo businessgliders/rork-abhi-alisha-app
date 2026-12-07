@@ -10,6 +10,8 @@ struct ScreenChrome: View {
     static let contentReserve: CGFloat = 58
 
     let showsCrest: Bool
+    /// The wedding switcher pill. The Duo's sidebar carries its own, so it leaves Home.
+    var showsSwitcher = true
     /// Opens the host area; the pill shows only to the couple and co-hosts.
     var onHost: (() -> Void)? = nil
 
@@ -23,8 +25,10 @@ struct ScreenChrome: View {
         HStack(alignment: .top, spacing: 12) {
             if showsCrest {
                 HStack(spacing: 8) {
-                    WeddingSwitcherCapsule()
-                        .fixedSize()
+                    if showsSwitcher {
+                        WeddingSwitcherCapsule()
+                            .fixedSize()
+                    }
                     if WeddingContext.shared.isHost, let onHost {
                         HostPill(action: onHost)
                             .fixedSize()
