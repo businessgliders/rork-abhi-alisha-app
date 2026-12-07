@@ -214,6 +214,8 @@ struct ContentView: View {
 
     /// The look chosen in Settings, when the wedding's theme doesn't choose its own.
     @AppStorage(AppearancePreference.key) private var appearanceRaw = "system"
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var phoneScheme: ColorScheme = AppearancePreference.phoneScheme()
 
     var body: some View {
         ZStack {
@@ -240,6 +242,9 @@ struct ContentView: View {
         // On the root, not on the wedding shell alone: covers and sheets presented
         // from here inherit the chosen look too.
         .preferredColorScheme(resolvedScheme)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { phoneScheme = AppearancePreference.phoneScheme() }
+        }
         .overlay(alignment: .top) { AccountDeletionToast() }
         .fullScreenCover(item: Bindable(context).flowRequest) { request in
             OnboardingFlow(entry: request.entry) {
@@ -277,7 +282,13 @@ struct ContentView: View {
     /// A theme with its own look keeps it; otherwise Settings decides, falling back
     /// to the phone itself.
     private var resolvedScheme: ColorScheme? {
-        context.colorScheme ?? AppearancePreference.scheme(for: appearanceRaw)
+        if let scheme = context.colorScheme ?? AppearancePreference.scheme(for: appearanceRaw) {
+            return scheme
+        }
+        // "Follow the phone" is passed on as the phone's actual look rather than nil:
+        // SwiftUI leaves a forced dark (and a white status bar) behind when the choice
+        // goes back to nil. Outside the wedding, screens keep choosing their own look.
+        return context.stage == .wedding ? phoneScheme : nil
     }
 }
 

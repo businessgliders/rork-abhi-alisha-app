@@ -50,6 +50,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             }
             // A wedding muted on this phone keeps its quiet: the feed still refreshes,
             // but nothing is shown over whatever is on screen.
+            // The Settings switches for announcements and chat keep the same quiet.
+            let isAnnouncement = !isChat && conversationID == nil
+            if (isAnnouncement && !NotificationPrefs.announcements) || (isChat && !NotificationPrefs.chat) {
+                finish.call([])
+                return
+            }
             if let weddingID, WeddingMute.isMuted(weddingID) {
                 finish.call([])
                 return

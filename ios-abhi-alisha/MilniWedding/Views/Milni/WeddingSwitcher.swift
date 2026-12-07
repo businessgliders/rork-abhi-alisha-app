@@ -55,6 +55,11 @@ extension WeddingSwitcherCapsule {
 // MARK: - Switcher sheet
 
 struct WeddingSwitcherSheet: View {
+    /// Shown as a Settings page: its own title, and actions that leave the page
+    /// close Settings rather than just popping back.
+    var pageTitle: String? = nil
+    var closeSettings: (() -> Void)? = nil
+
     private let context = WeddingContext.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -78,13 +83,20 @@ struct WeddingSwitcherSheet: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("YOUR WEDDINGS")
-                        .font(Milni.inter(11, weight: 600))
-                        .tracking(2.4)
-                        .foregroundStyle(BrandPalette.goldDeep)
-                    Text("Switch wedding")
-                        .font(Milni.cormorant(36))
-                        .foregroundStyle(BrandPalette.ink)
+                    if let pageTitle {
+                        Text(pageTitle)
+                            .brandFont(.eventTitle)
+                            .foregroundStyle(BrandPalette.ink)
+                            .accessibilityAddTraits(.isHeader)
+                    } else {
+                        Text("YOUR WEDDINGS")
+                            .font(Milni.inter(11, weight: 600))
+                            .tracking(2.4)
+                            .foregroundStyle(BrandPalette.goldDeep)
+                        Text("Switch wedding")
+                            .font(Milni.cormorant(36))
+                            .foregroundStyle(BrandPalette.ink)
+                    }
                     if let error {
                         Text(error)
                             .font(Milni.inter(13))
@@ -94,7 +106,7 @@ struct WeddingSwitcherSheet: View {
                             .transition(.opacity)
                     }
                 }
-                .padding(.top, 28)
+                .padding(.top, pageTitle == nil ? 28 : 4)
                 .padding(.bottom, 12)
                 .plainRow()
 
@@ -223,7 +235,7 @@ struct WeddingSwitcherSheet: View {
                     openCoupleArea(wedding, route: nil)
                 }
             )
-            .presentationDetents([.medium])
+            .presentationDetents([.medium, .large])
         }
         .alert(
             leaveTitle,
@@ -319,9 +331,13 @@ struct WeddingSwitcherSheet: View {
 
     // MARK: Actions
 
+    private func close() {
+        if let closeSettings { closeSettings() } else { dismiss() }
+    }
+
     private func open(_ entry: WeddingContext.OnboardingEntry) {
         BrandHaptics.tick()
-        dismiss()
+        close()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             context.presentFlow(entry)
         }
@@ -331,7 +347,7 @@ struct WeddingSwitcherSheet: View {
     private func openCoupleArea(_ wedding: WeddingSummary, route: CoupleRoute?) {
         BrandHaptics.soft()
         let isCurrent = !context.isSample && wedding.id.lowercased() == context.weddingID.lowercased()
-        dismiss()
+        close()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             if !isCurrent { context.switchTo(wedding) }
             DispatchQueue.main.asyncAfter(deadline: .now() + (isCurrent ? 0 : 0.7)) {
@@ -353,7 +369,7 @@ struct WeddingSwitcherSheet: View {
                 error = nil
             }
             if wasCurrent {
-                dismiss()
+                close()
                 try? await Task.sleep(for: .milliseconds(350))
                 await context.didLeaveCurrentWedding()
             } else {
@@ -563,6 +579,8 @@ private struct WeddingDetailSheet: View {
     let onLeave: () -> Void
     let onManage: () -> Void
 
+    @State private var isMuted = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Capsule()
@@ -627,6 +645,26 @@ private struct WeddingDetailSheet: View {
             }
             .padding(.horizontal, 24)
             .padding(.top, 26)
+
+            if !isPending {
+                Toggle(isOn: $isMuted) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Mute")
+                            .font(Milni.inter(15, weight: 500))
+                            .foregroundStyle(BrandPalette.ink)
+                        Text("No banners from this wedding while Milni is open.")
+                            .font(Milni.inter(13))
+                            .foregroundStyle(BrandPalette.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .tint(BrandPalette.goldDeep)
+                .frame(minHeight: 54)
+                .padding(.horizontal, 24)
+                .padding(.top, 16)
+                .onAppear { isMuted = WeddingMute.isMuted(wedding.id) }
+                .onChange(of: isMuted) { _, muted in WeddingMute.setMuted(wedding.id, muted) }
+            }
 
             Spacer(minLength: 0)
         }
