@@ -13,12 +13,7 @@ struct WeddingSwitcherCapsule: View {
             isPresented = true
         } label: {
             HStack(spacing: 8) {
-                MilniMonogram(
-                    initials: context.snapshot.initials,
-                    size: 26,
-                    ring: Color(hex: 0xE6CF9A),
-                    textColor: .white
-                )
+                SwitcherMark(snapshot: context.snapshot, size: 26, ring: Color(hex: 0xE6CF9A), ink: .white, initialsColor: .white)
                 Text(context.snapshot.coupleNames)
                     .font(Milni.inter(13, weight: 600))
                     .foregroundStyle(.white)
@@ -105,7 +100,7 @@ struct WeddingSwitcherSheet: View {
 
                 if context.isSample {
                     row(
-                        initials: context.snapshot.initials,
+                        mark: context.snapshot,
                         title: context.snapshot.coupleNames,
                         detail: "Sample wedding",
                         badge: nil,
@@ -115,7 +110,7 @@ struct WeddingSwitcherSheet: View {
                 }
                 ForEach(weddings) { wedding in
                     row(
-                        initials: wedding.initials,
+                        mark: wedding.id.lowercased() == context.weddingID.lowercased() ? context.snapshot : wedding.snapshot,
                         title: wedding.title,
                         detail: wedding.dateRange ?? "Dates to come",
                         badge: badge(for: wedding),
@@ -136,7 +131,7 @@ struct WeddingSwitcherSheet: View {
                 }
                 if weddings.isEmpty, !context.isSample {
                     row(
-                        initials: context.snapshot.initials,
+                        mark: context.snapshot,
                         title: context.snapshot.coupleNames,
                         detail: context.snapshot.placeLine ?? "",
                         badge: nil,
@@ -395,7 +390,7 @@ struct WeddingSwitcherSheet: View {
     }
 
     private func row(
-        initials: String,
+        mark: WeddingSnapshot,
         title: String,
         detail: String,
         badge: RowBadge?,
@@ -405,7 +400,7 @@ struct WeddingSwitcherSheet: View {
     ) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                MilniMonogram(initials: initials, size: 44, ring: BrandPalette.gold, textColor: BrandPalette.ink)
+                SwitcherMark(snapshot: mark, size: 44, ring: BrandPalette.gold, ink: BrandPalette.goldDeep, initialsColor: BrandPalette.ink)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
                         Text(title)
@@ -577,7 +572,7 @@ private struct WeddingDetailSheet: View {
                 .padding(.top, 10)
 
             HStack(spacing: 14) {
-                MilniMonogram(initials: wedding.initials, size: 52, ring: BrandPalette.gold, textColor: BrandPalette.ink)
+                SwitcherMark(snapshot: isSelected ? WeddingContext.shared.snapshot : wedding.snapshot, size: 52, ring: BrandPalette.gold, ink: BrandPalette.goldDeep, initialsColor: BrandPalette.ink)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(wedding.title)
                         .font(Milni.cormorant(28, weight: 500))
@@ -639,5 +634,27 @@ private struct WeddingDetailSheet: View {
         .background(BrandPalette.background.ignoresSafeArea())
         .presentationDragIndicator(.hidden)
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// A wedding's small round mark in the switcher: the couple's crest inside a fine gold
+/// ring, or their initials when the wedding has no crest.
+private struct SwitcherMark: View {
+    let snapshot: WeddingSnapshot
+    let size: CGFloat
+    let ring: Color
+    let ink: Color
+    let initialsColor: Color
+
+    var body: some View {
+        let theme = snapshot.resolvedTheme
+        if theme.hasBundledCrest || theme.crestURL != nil {
+            WeddingCrestMark(theme: theme, color: ink)
+                .padding(size * 0.16)
+                .frame(width: size, height: size)
+                .overlay(Circle().strokeBorder(ring, lineWidth: 0.8))
+        } else {
+            MilniMonogram(initials: snapshot.initials, size: size, ring: ring, textColor: initialsColor)
+        }
     }
 }

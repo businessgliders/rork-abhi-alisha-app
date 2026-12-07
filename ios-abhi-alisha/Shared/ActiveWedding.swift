@@ -23,11 +23,20 @@ nonisolated struct WeddingSnapshot: Codable, Equatable, Sendable {
     var longitude: Double? = nil
     /// The full `weddings.theme`. Older saved snapshots have none and fall back to the preset.
     var theme: WeddingTheme? = nil
+    /// `weddings.monogram_url`: the crest or logo the couple uploaded in Look.
+    var monogramURL: String? = nil
 
-    /// The theme to paint with: the saved one, else the preset's built-in look.
+    /// The theme to paint with: the saved one, else the preset's built-in look. The
+    /// crest comes from `monogram_url` first, then the theme's own crest (A&A's bundled
+    /// wreath), and with neither the screens draw the gold rings or initials.
     var resolvedTheme: WeddingTheme {
-        if let theme { return theme }
-        return isAbhiAlisha ? .abhiAlishaFallback : WeddingTheme.preset(preset)
+        var resolved = theme ?? (isAbhiAlisha ? .abhiAlishaFallback : WeddingTheme.preset(preset))
+        if let monogramURL, monogramURL.lowercased().hasPrefix("http") {
+            resolved.crest = monogramURL
+        } else if resolved.crest == nil, isAbhiAlisha {
+            resolved.crest = WeddingTheme.abhiAlishaFallback.crest
+        }
+        return resolved
     }
 
     /// The wedding every earlier build of this app was made for. Its caches keep their

@@ -46,7 +46,8 @@ struct HostShareKit: View {
                         partnerOne: snapshot.partnerOne,
                         partnerTwo: snapshot.partnerTwo,
                         detail: snapshot.cityAndDates,
-                        preset: snapshot.preset
+                        preset: snapshot.preset,
+                        theme: snapshot.resolvedTheme
                     )
                     .frame(width: 260, height: 360)
                     .shadow(color: .black.opacity(0.12), radius: 20, y: 12)
@@ -240,7 +241,8 @@ private struct HostPrintableCard: View {
                 partnerTwo: snapshot.partnerTwo,
                 detail: snapshot.cityAndDates,
                 preset: snapshot.preset,
-                drawsRings: false
+                drawsRings: false,
+                theme: snapshot.resolvedTheme
             )
             .frame(width: 280, height: 380)
 

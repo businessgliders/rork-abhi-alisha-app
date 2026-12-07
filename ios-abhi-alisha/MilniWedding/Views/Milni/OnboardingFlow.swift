@@ -11,7 +11,7 @@ struct OnboardingFlow: View {
         case invitation(WeddingSummary, code: String)
         case who(WeddingSummary, code: String)
         case rsvp(WeddingSummary, code: String, firstName: String, matches: [RSVPRecord])
-        case welcome(WeddingSummary, firstName: String)
+        case welcome(WeddingSummary, firstName: String, rsvp: RSVPRecord? = nil)
         case coupleSignIn
         case coupleNames
         case coupleDates
@@ -191,11 +191,11 @@ struct OnboardingFlow: View {
                 skip: { go(.welcome(summary, firstName: firstName)) },
                 confirm: { record in
                     await RSVPService.shared.confirm(record, weddingID: summary.id)
-                    go(.welcome(summary, firstName: firstName))
+                    go(.welcome(summary, firstName: firstName, rsvp: record))
                 }
             )
-        case .welcome(let summary, let firstName):
-            MilniWelcomeView(summary: summary, firstName: firstName) {
+        case .welcome(let summary, let firstName, let rsvp):
+            MilniWelcomeView(summary: summary, firstName: firstName, rsvp: rsvp) {
                 finish()
             }
         case .coupleSignIn:

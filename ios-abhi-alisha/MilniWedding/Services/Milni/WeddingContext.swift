@@ -345,6 +345,7 @@ final class WeddingContext {
         // A list row may arrive without the theme: keep the one already saved for it.
         if snapshot.theme == nil, snapshot.id.lowercased() == self.snapshot.id.lowercased() {
             snapshot.theme = self.snapshot.theme
+            if snapshot.monogramURL == nil { snapshot.monogramURL = self.snapshot.monogramURL }
         }
         let changed = snapshot.id.lowercased() != self.snapshot.id.lowercased() || sample != isSample || stage != .wedding
         let previousID = self.snapshot.id

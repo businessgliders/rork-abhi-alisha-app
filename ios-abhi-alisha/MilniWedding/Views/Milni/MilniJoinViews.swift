@@ -267,7 +267,8 @@ struct MilniInvitationView: View {
                     partnerOne: summary.partnerOne,
                     partnerTwo: summary.partnerTwo,
                     detail: summary.cityAndDates,
-                    preset: summary.preset
+                    preset: summary.preset,
+                    theme: summary.snapshot.resolvedTheme
                 )
                 .rotation3DEffect(.degrees(risen || reduceMotion ? 0 : 24), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
                 .scaleEffect(risen || reduceMotion ? 1 : 0.92)
@@ -681,11 +682,14 @@ struct MilniRSVPView: View {
 struct MilniWelcomeView: View {
     let summary: WeddingSummary
     let firstName: String
+    /// The reply the guest just confirmed, if they linked one.
+    var rsvp: RSVPRecord? = nil
     let enter: () -> Void
 
     @State private var push = PushRegistrar.shared
     @State private var open = false
     @State private var showText = false
+    @State private var buttonsHeight: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -693,69 +697,17 @@ struct MilniWelcomeView: View {
             ZStack {
                 Milni.ivory.ignoresSafeArea()
 
-                VStack(spacing: 0) {
+                // The whole greeting sits in the middle of the screen. Equal room is
+                // kept above and below it for the buttons, so it stays centred and
+                // never runs into them.
+                greeting
+                    .padding(.vertical, buttonsHeight)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                VStack {
                     Spacer()
-                    ZStack {
-                        Circle().fill(Milni.midnight)
-                        Circle().strokeBorder(Milni.champagne.opacity(0.8), lineWidth: 0.8).padding(8)
-                        Circle().strokeBorder(Milni.champagne.opacity(0.4), lineWidth: 0.6).padding(13)
-                        Text(summary.initials.count == 2 ? "\(summary.initials.prefix(1)) & \(summary.initials.suffix(1))" : summary.initials)
-                            .font(Milni.cormorant(40, weight: 500, italic: true))
-                            .milniFoil()
-                    }
-                    .frame(width: 132, height: 132)
-                    .scaleEffect(showText || reduceMotion ? 1 : 0.9)
-                    .opacity(showText ? 1 : 0)
-
-                    VStack(spacing: 14) {
-                        MilniLabel("You're on the list")
-                            .padding(.top, 36)
-                        VStack(spacing: -4) {
-                            Text("Welcome,")
-                                .font(Milni.cormorant(46))
-                                .foregroundStyle(Milni.ink)
-                            Text(firstName)
-                                .font(Milni.cormorant(46, italic: true))
-                                .foregroundStyle(Milni.goldText)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                        }
-                        .accessibilityElement(children: .combine)
-                        MilniBody("\(summary.coupleNames) can't wait to celebrate with you.", alignment: .center)
-                            .padding(.top, 4)
-                        WalletPassButton(weddingID: summary.id)
-                            .padding(.top, 10)
-                    }
-                    .milniSides()
-                    .opacity(showText ? 1 : 0)
-                    .offset(y: showText || reduceMotion ? 0 : 16)
-
-                    Spacer()
-
-                    VStack(spacing: 10) {
-                        if push.isEnabled {
-                            Button("Enter the wedding") {
-                                BrandHaptics.soft()
-                                enter()
-                            }
-                            .buttonStyle(.milniPrimary)
-                        } else {
-                            Button {
-                                BrandHaptics.soft()
-                                push.markOffered()
-                                push.isExplainerPresented = true
-                            } label: {
-                                Label("Turn on updates", systemImage: "bell")
-                            }
-                            .buttonStyle(.milniPrimary)
-
-                            Button("Not now", action: enter)
-                                .buttonStyle(.milniTertiary)
-                        }
-                    }
-                    .milniSides()
-                    .padding(.bottom, 8)
-                    .opacity(showText ? 1 : 0)
+                    buttons
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { buttonsHeight = $0 }
                 }
 
                 // Curtains.
@@ -779,6 +731,92 @@ struct MilniWelcomeView: View {
             withAnimation(.easeInOut(duration: 1.4).delay(0.35)) { open = true }
             withAnimation(Milni.entrance.delay(1.2)) { showText = true }
         }
+    }
+
+    private var greeting: some View {
+        VStack(spacing: 0) {
+            WeddingCrestMark(theme: summary.snapshot.resolvedTheme, color: Milni.gold, ringsDuration: reduceMotion ? 0.01 : 1.6, ringsDelay: 0.3)
+                .frame(width: 132, height: 120)
+                .scaleEffect(showText || reduceMotion ? 1 : 0.9)
+                .opacity(showText ? 1 : 0)
+
+            VStack(spacing: 14) {
+                MilniLabel("You're on the list")
+                    .padding(.top, 30)
+                VStack(spacing: -4) {
+                    Text("Welcome,")
+                        .font(Milni.cormorant(46))
+                        .foregroundStyle(Milni.ink)
+                    Text(firstName)
+                        .font(Milni.cormorant(46, italic: true))
+                        .foregroundStyle(Milni.goldText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                .accessibilityElement(children: .combine)
+                MilniBody("\(summary.coupleNames) can't wait to celebrate with you.", alignment: .center)
+                    .padding(.top, 4)
+                if let rsvp {
+                    rsvpChip(rsvp)
+                        .padding(.top, 6)
+                }
+                WalletPassButton(weddingID: summary.id)
+                    .padding(.top, 10)
+            }
+            .multilineTextAlignment(.center)
+            .milniSides()
+            .opacity(showText ? 1 : 0)
+            .offset(y: showText || reduceMotion ? 0 : 16)
+        }
+    }
+
+    private var buttons: some View {
+        VStack(spacing: 10) {
+            if push.isEnabled {
+                Button("Enter the wedding") {
+                    BrandHaptics.soft()
+                    enter()
+                }
+                .buttonStyle(.milniPrimary)
+            } else {
+                Button {
+                    BrandHaptics.soft()
+                    push.markOffered()
+                    push.isExplainerPresented = true
+                } label: {
+                    Label("Turn on updates", systemImage: "bell")
+                }
+                .buttonStyle(.milniPrimary)
+
+                Button("Not now", action: enter)
+                    .buttonStyle(.milniTertiary)
+            }
+        }
+        .milniSides()
+        .padding(.bottom, 8)
+        .opacity(showText ? 1 : 0)
+    }
+
+    /// "RSVP linked · Attending · 3 guests": never a name or an email.
+    private func rsvpChip(_ record: RSVPRecord) -> some View {
+        let reply: String? = switch record.isAttending {
+        case true?: "Attending"
+        case false?: "Not attending"
+        case nil: nil
+        }
+        let text = (["RSVP linked", reply, record.partyLine].compactMap { $0 }).joined(separator: "  ·  ")
+        return HStack(spacing: 8) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 13, weight: .semibold))
+            Text(text)
+                .font(Milni.inter(13, weight: 500))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(Milni.found)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .background(Capsule().fill(Milni.found.opacity(0.1)))
+        .accessibilityElement(children: .combine)
     }
 
     private func curtain(leading: Bool) -> some View {

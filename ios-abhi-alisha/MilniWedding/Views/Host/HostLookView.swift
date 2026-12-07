@@ -19,6 +19,9 @@ struct HostLookView: View {
     @State private var saved = false
     @State private var error: String?
     @State private var crestPick: PhotosPickerItem?
+    /// `weddings.monogram_url`: the uploaded crest or logo, shown before any other crest.
+    @State private var monogramURL: String? = WeddingContext.shared.snapshot.monogramURL
+    @State private var originalMonogramURL: String? = WeddingContext.shared.snapshot.monogramURL
     @State private var coverPicks: [PhotosPickerItem] = []
     @State private var uploading = 0
 
@@ -34,6 +37,7 @@ struct HostLookView: View {
             || mainEventRef != (snapshot.mainEventRef ?? "")
             || rsvpURL.hostTrimmed != (snapshot.rsvpURL ?? "")
             || covers != originalCovers
+            || monogramURL != originalMonogramURL
     }
 
     var body: some View {
@@ -221,43 +225,68 @@ struct HostLookView: View {
         }
     }
 
+    /// "Crest or logo": the couple's own mark, used on the welcome step, the invitation
+    /// card, the screen corners and the wedding switcher. Without one, Abhi & Alisha keep
+    /// their designed crest and every other wedding shows the gold rings.
     private var crestSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HostCaps("Crest", color: HostStyle.muted)
+            HostCaps("Crest or logo", color: HostStyle.muted)
             HStack(spacing: 16) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 16, style: .continuous).fill(HostStyle.card)
-                    if let url = theme.crestURL {
-                        RemoteImage(url: url, contentMode: .fit) { Color.clear }.padding(10)
-                    } else if theme.hasBundledCrest {
-                        Image(systemName: "seal").font(.system(size: 28)).foregroundStyle(HostStyle.goldText)
-                    } else {
-                        MilniMonogram(initials: snapshot.initials, size: 54, ring: HostStyle.gold, textColor: HostStyle.goldText)
-                    }
+                    WeddingCrestMark(theme: crestPreviewTheme, color: HostStyle.goldText)
+                        .padding(12)
                 }
                 .frame(width: 84, height: 84)
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(HostStyle.hairline, lineWidth: 1))
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(theme.crest == nil ? "Your initials, as a monogram" : (theme.hasBundledCrest ? "Your designed crest" : "Your uploaded crest"))
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(crestCaption)
                         .font(Milni.inter(14))
                         .foregroundStyle(HostStyle.ink)
+                        .fixedSize(horizontal: false, vertical: true)
                     PhotosPicker(selection: $crestPick, matching: .images) {
-                        Text("Upload a crest")
+                        Text(monogramURL == nil ? "Choose an image" : "Replace")
                             .font(Milni.inter(15, weight: 600))
                             .foregroundStyle(HostStyle.goldText)
                     }
-                    if theme.crest != nil, !theme.hasBundledCrest {
-                        Button("Use the monogram") { withAnimation(.calm) { theme.crest = original.hasBundledCrest ? original.crest : nil } }
-                            .font(Milni.inter(14))
-                            .foregroundStyle(HostStyle.muted)
+                    .frame(minHeight: 32)
+                    if monogramURL != nil || theme.crestURL != nil {
+                        Button("Remove") {
+                            BrandHaptics.tick()
+                            withAnimation(.calm) {
+                                monogramURL = nil
+                                // An image uploaded by an earlier version lived in the theme.
+                                if theme.crestURL != nil { theme.crest = nil }
+                            }
+                        }
+                        .font(Milni.inter(14))
+                        .foregroundStyle(HostStyle.muted)
+                        .frame(minHeight: 32)
                     }
                 }
             }
-            Text("A PNG with a clear background looks best.")
+            Text("A square PNG with a clear background works best. We crop it to a square.")
                 .font(Milni.inter(12))
                 .foregroundStyle(HostStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// The theme as guests will see it once saved, so the preview follows the same order.
+    private var crestPreviewTheme: WeddingTheme {
+        var snapshot = self.snapshot
+        snapshot.theme = theme
+        snapshot.monogramURL = monogramURL
+        return snapshot.resolvedTheme
+    }
+
+    private var crestCaption: String {
+        if monogramURL != nil { return "Your crest or logo" }
+        let fallback = crestPreviewTheme
+        if fallback.hasBundledCrest { return "Your designed crest" }
+        if fallback.crestURL != nil { return "Your earlier crest" }
+        return "Gold rings, until you add one"
     }
 
     private var countdownSection: some View {
@@ -380,6 +409,9 @@ struct HostLookView: View {
         }
         do {
             let row = try await rowTask
+            let mark = (row["monogram_url"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            if monogramURL == originalMonogramURL { monogramURL = mark }
+            originalMonogramURL = mark
             let urls = (row["cover_urls"] as? [Any])?.compactMap { $0 as? String } ?? []
             covers = urls
             originalCovers = urls
@@ -393,14 +425,15 @@ struct HostLookView: View {
         uploading += 1
         defer { uploading -= 1 }
         guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
-              let png = Self.png(image, maxSide: 900) else {
+              let png = Self.squarePNG(image, side: 900) else {
             error = "That image couldn't be read. Please pick another."
             return
         }
         do {
-            let path = "\(weddingID.lowercased())/crest/\(UUID().uuidString.lowercased()).png"
+            let stamp = Int(Date().timeIntervalSince1970)
+            let path = "\(weddingID.lowercased())/brand/crest-\(stamp).png"
             let url = try await HostAPI.shared.upload(png, path: path, contentType: "image/png")
-            withAnimation(.calm) { theme.crest = url }
+            withAnimation(.calm) { monogramURL = url }
             error = nil
         } catch {
             self.error = error.hostMessage
@@ -438,6 +471,7 @@ struct HostLookView: View {
             "main_event_ref": mainEventRef.isEmpty ? .null : .string(mainEventRef),
             "rsvp_url": link.isEmpty ? .null : .string(link),
             "cover_urls": .array(covers.map { .string($0) }),
+            "monogram_url": monogramURL.map { .string($0) } ?? .null,
         ]
         do {
             try await HostAPI.shared.updateWedding(weddingID: weddingID, fields: fields)
@@ -445,6 +479,7 @@ struct HostLookView: View {
             await context.refreshCurrent()
             original = theme
             originalCovers = covers
+            originalMonogramURL = monogramURL
             withAnimation(.calm) {
                 saved = true
                 error = nil
@@ -454,15 +489,19 @@ struct HostLookView: View {
         }
     }
 
-    static func png(_ image: UIImage, maxSide: CGFloat) -> Data? {
-        let longest = max(image.size.width, image.size.height)
-        let scale = longest > maxSide ? maxSide / longest : 1
-        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+    /// The centre square of the image, at most `side` points across, keeping transparency.
+    static func squarePNG(_ image: UIImage, side: CGFloat) -> Data? {
+        let shortest = min(image.size.width, image.size.height)
+        guard shortest > 0 else { return nil }
+        let target = min(side, shortest)
+        let scale = target / shortest
+        let drawSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let origin = CGPoint(x: (target - drawSize.width) / 2, y: (target - drawSize.height) / 2)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = false
-        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            image.draw(in: CGRect(origin: .zero, size: size))
+        return UIGraphicsImageRenderer(size: CGSize(width: target, height: target), format: format).image { _ in
+            image.draw(in: CGRect(origin: origin, size: drawSize))
         }.pngData()
     }
 }

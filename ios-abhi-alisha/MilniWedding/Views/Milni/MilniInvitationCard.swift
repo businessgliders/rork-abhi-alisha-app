@@ -38,6 +38,8 @@ struct MilniInvitationCard: View {
     let detail: String
     var preset: String = "ivory"
     var drawsRings = true
+    /// The wedding's look; when it carries a crest, the crest replaces the rings.
+    var theme: WeddingTheme? = nil
 
     var body: some View {
         let palette = InvitationPalette(preset: preset)
@@ -52,8 +54,13 @@ struct MilniInvitationCard: View {
                 .padding(17)
 
             VStack(spacing: 0) {
-                MilniRings(color: palette.accent, lineWidth: 0.9, duration: drawsRings ? 2.2 : 0.01, showsOuter: false, breathes: false, delay: drawsRings ? 0.5 : 0)
-                    .frame(width: 58, height: 58)
+                if let theme, theme.hasBundledCrest || theme.crestURL != nil {
+                    WeddingCrestMark(theme: theme, color: palette.accent)
+                        .frame(width: 78, height: 70)
+                } else {
+                    MilniRings(color: palette.accent, lineWidth: 0.9, duration: drawsRings ? 2.2 : 0.01, showsOuter: false, breathes: false, delay: drawsRings ? 0.5 : 0)
+                        .frame(width: 58, height: 58)
+                }
 
                 Text("together with their families")
                     .font(Milni.cormorant(15, italic: true))
