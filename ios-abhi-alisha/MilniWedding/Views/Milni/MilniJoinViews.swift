@@ -363,7 +363,11 @@ struct MilniWhoView: View {
             .joined(separator: " ")
     }
 
-    private var isReady: Bool { fullName.count >= 2 }
+    /// Both names: the guest list is matched on first and last name.
+    private var isReady: Bool {
+        firstName.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
+            && !lastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -459,7 +463,7 @@ struct MilniWhoView: View {
             MilniUnderlineField(label: "First name", text: $firstName, placeholder: "Your first name", contentType: .givenName) {
                 go()
             }
-            MilniUnderlineField(label: "Last name", text: $lastName, placeholder: "Optional", contentType: .familyName) {
+            MilniUnderlineField(label: "Last name", text: $lastName, placeholder: "Your last name", contentType: .familyName) {
                 go()
             }
             // Only when the couple reviews guests; auto-approving weddings (like A&A)
@@ -563,7 +567,24 @@ struct MilniRSVPView: View {
     let skip: () -> Void
     let confirm: (RSVPRecord) async -> Void
 
-    @State private var picked: RSVPRecord?
+    @State private var selected: RSVPRecord?
+    @State private var working = false
+
+    init(
+        summary: WeddingSummary, firstName: String, matches: [RSVPRecord], progress: Int,
+        back: @escaping () -> Void, skip: @escaping () -> Void,
+        confirm: @escaping (RSVPRecord) async -> Void
+    ) {
+        self.summary = summary
+        self.firstName = firstName
+        self.matches = matches
+        self.progress = progress
+        self.back = back
+        self.skip = skip
+        self.confirm = confirm
+        // One match: already chosen, so the guest only taps Continue.
+        _selected = State(initialValue: matches.count == 1 ? matches.first : nil)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -583,7 +604,9 @@ struct MilniRSVPView: View {
                     MilniHeadline(first: "Is this", second: "you, \(firstName)?", size: 42)
                         .padding(.top, 12)
                         .milniEntrance(1)
-                    MilniBody("Found on \(summary.coupleNames)'s guest list. Pick your reply so the week can greet you by name.")
+                    MilniBody(matches.count == 1
+                        ? "Found on \(summary.coupleNames)'s guest list. Continue so the week can greet you by name."
+                        : "A few names on \(summary.coupleNames)'s guest list look like yours. Pick yours so the week can greet you by name.")
                         .padding(.top, 14)
                         .milniEntrance(2)
 
@@ -598,8 +621,25 @@ struct MilniRSVPView: View {
                 .padding(.bottom, 24)
             }
 
-            Button("None of these", action: skip)
+            Button {
+                guard let selected, !working else { return }
+                BrandHaptics.soft()
+                working = true
+                Task { await confirm(selected) }
+            } label: {
+                if working {
+                    ProgressView().tint(Milni.ivory)
+                } else {
+                    Text(matches.count == 1 ? "Yes, that's me" : "Continue")
+                }
+            }
+            .buttonStyle(.milniPrimary)
+            .disabled(selected == nil || working)
+            .padding(.bottom, 4)
+
+            Button(matches.count == 1 ? "Not me" : "None of these", action: skip)
                 .buttonStyle(.milniTertiary)
+                .disabled(working)
                 .padding(.bottom, 8)
         }
         .milniSides()
@@ -608,10 +648,9 @@ struct MilniRSVPView: View {
 
     private func matchCard(_ record: RSVPRecord) -> some View {
         Button {
-            guard picked == nil else { return }
-            BrandHaptics.soft()
-            picked = record
-            Task { await confirm(record) }
+            guard !working else { return }
+            BrandHaptics.tick()
+            selected = record
         } label: {
             MatteCard(cornerRadius: 22) {
                 VStack(alignment: .leading, spacing: 10) {
@@ -662,18 +701,23 @@ struct MilniRSVPView: View {
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(Milni.gold, lineWidth: selected?.id == record.id ? 1.5 : 0)
+            )
         }
         .buttonStyle(PressableStyle())
-        .opacity(picked == nil || picked?.id == record.id ? 1 : 0.5)
+        .opacity(selected == nil || selected?.id == record.id ? 1 : 0.55)
+        .accessibilityAddTraits(selected?.id == record.id ? .isSelected : [])
         .accessibilityLabel(Text("\(record.displayName ?? "A party") on the guest list"))
         .accessibilityHint(attendingHint(for: record))
     }
 
     private func attendingHint(for record: RSVPRecord) -> String {
         if let attending = record.isAttending {
-            return attending ? "Confirms this is you" : "This reply says you can't come"
+            return attending ? "Selects this reply" : "This reply says you can't come"
         }
-        return "Confirms this is you"
+        return "Selects this reply"
     }
 }
 

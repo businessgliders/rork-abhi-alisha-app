@@ -101,18 +101,19 @@ nonisolated struct RSVPService: Sendable {
 
 extension RSVPService {
     /// Asks the couple's `rsvp-lookup` function for parties that read like this name,
-    /// exactly as the guest typed it. At most three come back for the pick-me cards.
+    /// sent as first and last name. At most three come back for the pick-me cards.
     ///
     /// A function that isn't set up yet (404), or one that doesn't apply to this
     /// wedding (501), means the step is skipped — never an error shown. So does any
     /// connection trouble: joining must never wait on the guest list.
     func search(name: String, weddingID: String) async -> [RSVPRecord] {
-        let needle = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !needle.isEmpty else { return [] }
+        let parts = name.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard let first = parts.first else { return [] }
+        // The server matches first name exactly and the last word of the last name.
         guard let reply = await callLookup([
-            "action": .string("search"),
-            "name": .string(needle),
             "wedding_id": .string(weddingID),
+            "first_name": .string(first),
+            "last_name": .string(parts.dropFirst().joined(separator: " ")),
         ]) else { return [] }
         if reply.status == 404 || reply.status == 501 { return [] }
         guard (200..<300).contains(reply.status) else { return [] }
@@ -125,7 +126,7 @@ extension RSVPService {
         // 404/501, or any other answer: the pick is still remembered below.
         _ = await callLookup([
             "action": .string("confirm"),
-            "id": .string(record.id),
+            "ref": .string(record.id),
             "wedding_id": .string(weddingID),
         ])
         if let data = try? JSONEncoder().encode([record]) {

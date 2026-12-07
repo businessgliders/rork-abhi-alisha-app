@@ -32,13 +32,26 @@ nonisolated struct RSVPRecord: Codable, Identifiable, Hashable, Sendable {
         case inviteCode = "invite_code"
     }
 
+    /// The guest-list lookup (`rsvp-lookup`) sends a masked match instead:
+    /// `{ ref, display, party_size, attending, events }`. `display` is already
+    /// "First L." — the full name never reaches the phone.
+    private enum MatchKeys: String, CodingKey {
+        case ref, display
+        case partySize = "party_size"
+    }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
+        let match = try decoder.container(keyedBy: MatchKeys.self)
+        id = try container.decodeIfPresent(String.self, forKey: .id)
+            ?? match.decodeIfPresent(String.self, forKey: .ref)
+            ?? UUID().uuidString
         guestName = try container.decodeIfPresent(String.self, forKey: .guestName)?.nonEmpty
+            ?? match.decodeIfPresent(String.self, forKey: .display)?.nonEmpty
         guestNames = try container.decodeIfPresent([String].self, forKey: .guestNames)?
             .compactMap { $0.nonEmpty }
         guestCount = Self.decodeCount(from: container, forKey: .guestCount)
+            ?? (try? match.decodeIfPresent(Double.self, forKey: .partySize)).map { Int($0.rounded()) }
         kidsCount = Self.decodeCount(from: container, forKey: .kidsCount)
         attending = Self.decodeAttending(from: container)
         dietaryRestrictions = try container
