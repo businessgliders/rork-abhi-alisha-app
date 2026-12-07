@@ -89,6 +89,11 @@ struct SettingsView: View {
     @AppStorage(AppearancePreference.key) private var appearance: String = "system"
     @State private var path: [SettingsRoute] = []
     @State private var cacheBytes = SettingsCache.totalBytes()
+    @State private var isShowingSignIn = false
+    /// "Saved. Your week now follows your Apple ID." after a guest signs in.
+    @State private var savedToast: String?
+
+    private var isGuest: Bool { session.isAnonymous || !session.isSignedIn }
 
     var body: some View {
         if isTab {
@@ -111,6 +116,12 @@ struct SettingsView: View {
 
                     profileCard
                         .padding(.top, 28)
+
+                    if isGuest {
+                        SettingsSignInLine { isShowingSignIn = true }
+                            .padding(.top, 6)
+                            .padding(.horizontal, 4)
+                    }
 
                     SettingsCard {
                         SettingsLink(route: .weddings, symbol: "heart", title: "Your weddings",
@@ -164,6 +175,27 @@ struct SettingsView: View {
             .onAppear { cacheBytes = SettingsCache.totalBytes() }
         }
         .tint(BrandPalette.goldDeep)
+        .sheet(isPresented: $isShowingSignIn) {
+            AppleSignInSheet()
+        }
+        .overlay(alignment: .top) {
+            if let savedToast {
+                ChatToast(text: savedToast)
+                    .padding(.top, 8)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .animation(.calm, value: isGuest)
+        .onChange(of: isGuest) { wasGuest, isGuestNow in
+            // Sign-in landed: close the sheet and say so.
+            guard wasGuest, !isGuestNow else { return }
+            isShowingSignIn = false
+            withAnimation(.calm) { savedToast = String(localized: "Saved. Your week now follows your Apple ID.") }
+            Task {
+                try? await Task.sleep(for: .seconds(3.5))
+                withAnimation(.calm) { savedToast = nil }
+            }
+        }
     }
 
     /// As a tab, every page (pushed ones too) keeps clear of the floating bar.

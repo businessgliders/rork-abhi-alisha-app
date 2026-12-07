@@ -20,6 +20,10 @@ struct WeddingShell: View {
     @State private var areaRequest = AdminSession.request
     @State private var selection: AppTab = .home
     @State private var sidebarVisibility: NavigationSplitViewVisibility = .all
+    /// Settings opens over everything (build 38): from My Experience on the iPhone, from
+    /// the sidebar on the Duo. Never a page inside the split view, whose own stack
+    /// swallowed Settings' links.
+    @State private var isShowingSettings = false
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -162,8 +166,14 @@ struct WeddingShell: View {
     /// its own button to collapse it.
     private var sidebarLayout: some View {
         NavigationSplitView(columnVisibility: $sidebarVisibility) {
-            ShellSidebar(selection: $selection, unreadCount: unreadChats)
-                .navigationSplitViewColumnWidth(min: 240, ideal: 270, max: 320)
+            ShellSidebar(selection: $selection, unreadCount: unreadChats,
+                         openSettings: { isShowingSettings = true }) {
+                withAnimation(.calm) { sidebarVisibility = .detailOnly }
+            }
+            .navigationSplitViewColumnWidth(min: 240, ideal: 270, max: 320)
+            // One button only: the system's own toggle is removed, and the app draws its
+            // own in the sidebar's bar and, once collapsed, at the window's top left.
+            .toolbar(removing: .sidebarToggle)
         } detail: {
             ZStack(alignment: .top) {
                 BrandPalette.background.ignoresSafeArea()
@@ -176,6 +186,9 @@ struct WeddingShell: View {
             .toolbarBackground(.hidden, for: .navigationBar)
         }
         .navigationSplitViewStyle(.balanced)
+        .fullScreenCover(isPresented: $isShowingSettings) {
+            SettingsView()
+        }
         .overlay(alignment: .topLeading) {
             // The screens hide the column's own bar, so the way back to a collapsed
             // sidebar is drawn here, where the system puts it. On the window rather
@@ -186,7 +199,9 @@ struct WeddingShell: View {
                 }
                 .padding(.leading, 16)
                 .padding(.top, 6)
-                .transition(.opacity)
+                // Fades in once the sidebar has slid away, never beside it.
+                .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.35)),
+                                        removal: .identity))
             }
         }
     }
@@ -302,6 +317,8 @@ private struct SidebarRevealButton: View {
 private struct ShellSidebar: View {
     @Binding var selection: AppTab
     let unreadCount: Int
+    let openSettings: () -> Void
+    let collapse: () -> Void
 
     var body: some View {
         List {
@@ -334,11 +351,27 @@ private struct ShellSidebar: View {
         }
         .navigationTitle("Milni")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    BrandHaptics.tick()
+                    collapse()
+                } label: {
+                    Image(systemName: "sidebar.left")
+                }
+                .accessibilityLabel("Hide sidebar")
+            }
+        }
     }
 
     private func row(_ tab: AppTab) -> some View {
         let isSelected = tab == selection
         return Button {
+            if tab == .settings {
+                BrandHaptics.tick()
+                openSettings()
+                return
+            }
             guard tab != selection else { return }
             BrandHaptics.tick()
             withAnimation(.calm) { selection = tab }

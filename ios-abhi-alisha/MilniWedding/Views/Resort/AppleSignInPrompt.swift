@@ -1,49 +1,70 @@
 import AuthenticationServices
 import SwiftUI
 
-// MARK: - Header badge
+// MARK: - Header button
 
-/// Top-right of the My Experience header. Guests see a small white "Sign in" pill with
-/// the Apple logo; once signed in with Apple it becomes the person's initials circle.
-struct ExperienceAccountBadge: View {
+/// Top-right of the My Experience header: the way into Settings now that it has left
+/// the iPhone's tab bar. A gear for guests; the person's initials once signed in.
+struct ExperienceSettingsButton: View {
     let isGuest: Bool
-    let onSignIn: () -> Void
+    let action: () -> Void
 
     @State private var session = ChatSession.shared
 
     var body: some View {
-        if isGuest {
-            Button {
-                BrandHaptics.tick()
-                onSignIn()
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "apple.logo")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text("Sign in")
-                        .font(BrandLabel.font(size: 13, weight: .semibold))
-                        .lineLimit(1)
-                        .fixedSize()
+        Button {
+            BrandHaptics.tick()
+            action()
+        } label: {
+            Group {
+                if isGuest {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundStyle(BrandPalette.goldDeep)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(BrandPalette.card))
+                        .overlay(Circle().stroke(BrandPalette.hairline, lineWidth: 1))
+                } else {
+                    ChatAvatar(initials: SettingsInfo.initials(session), size: 40, showsCrest: session.isFamilyMember)
                 }
-                .foregroundStyle(Color.black)
-                .padding(.horizontal, 13)
-                .frame(minHeight: 34)
-                .background(Capsule(style: .continuous).fill(Color.white))
-                .overlay(Capsule(style: .continuous).stroke(BrandPalette.hairline, lineWidth: 1))
-                .shadow(color: Color.black.opacity(0.08), radius: 8, y: 3)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(PressableStyle())
-            .accessibilityLabel(Text("Sign in with Apple"))
-            .accessibilityHint(Text("Keeps your week on every device."))
-            .transition(.opacity)
-        } else {
-            ChatAvatar(initials: SettingsInfo.initials(session), size: 38, showsCrest: session.isFamilyMember)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Signed in with Apple as \(SettingsInfo.name(session))"))
-                .transition(.opacity)
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
         }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(Text("Settings"))
+        .transition(.opacity)
+    }
+}
+
+/// In Settings, for guests only: one quiet line that opens the Sign in with Apple
+/// sheet on a tap. Never shown on its own; family are told to sign in anyway.
+struct SettingsSignInLine: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            BrandHaptics.tick()
+            action()
+        } label: {
+            HStack(spacing: 6) {
+                Text("Family or wedding party?")
+                    .foregroundStyle(BrandPalette.body)
+                HStack(spacing: 4) {
+                    Image(systemName: "apple.logo")
+                        .font(.system(size: 12, weight: .semibold))
+                    Text("Sign in with Apple")
+                }
+                .foregroundStyle(BrandPalette.goldDeep)
+            }
+            .font(BrandLabel.font(size: 13, weight: .medium))
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Family or wedding party? Sign in with Apple"))
+        .accessibilityHint(Text("Keeps your week on every device."))
     }
 }
 

@@ -13,8 +13,9 @@ enum AppTab: String, CaseIterable, Hashable, Identifiable {
 
     var id: String { rawValue }
 
-    /// The five tabs on the iPhone bar, in order. Chat sits apart, in its own button.
-    static let barTabs: [AppTab] = [.home, .schedule, .story, .resort, .settings]
+    /// The four tabs on the iPhone bar, in order. Chat sits apart, in its own button;
+    /// Settings opens from the My Experience header.
+    static let barTabs: [AppTab] = [.home, .schedule, .story, .resort]
 
     /// The sidebar's main sections; Settings sits apart at the bottom.
     static let sidebarTabs: [AppTab] = [.home, .schedule, .chat, .story, .resort]

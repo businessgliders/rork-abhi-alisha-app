@@ -19,10 +19,8 @@ struct ExperienceView: View {
     /// The two halves of the tab: the guest's own week, and where everyone is staying.
     @State private var isStayTab = false
     @State private var session = ChatSession.shared
-    @State private var isShowingSignIn = false
-    /// "Saved. Your week now follows your Apple ID." after a guest signs in.
-    @State private var savedToast: String?
-    @State private var toastTask: Task<Void, Never>?
+    /// Settings left the iPhone's tab bar (build 38); it opens from this header instead.
+    @State private var isShowingSettings = false
 
     private static let topAnchor = "experience.top"
     private static let resortAnchor = "experience.resort"
@@ -61,21 +59,8 @@ struct ExperienceView: View {
             PackingListView()
                 .environment(schedule)
         }
-        .sheet(isPresented: $isShowingSignIn) {
-            AppleSignInSheet()
-        }
-        .overlay(alignment: .top) {
-            if let savedToast {
-                ChatToast(text: savedToast)
-                    .padding(.top, 8)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-        .onChange(of: isGuest) { wasGuest, isGuestNow in
-            // Sign-in landed: close the sheet and say so.
-            guard wasGuest, !isGuestNow else { return }
-            isShowingSignIn = false
-            showSavedToast()
+        .fullScreenCover(isPresented: $isShowingSettings) {
+            SettingsView()
         }
     }
 
@@ -296,46 +281,12 @@ struct ExperienceView: View {
 
                 GoldRule(width: 58, alignment: .leading)
                     .padding(.top, 2)
-
-                if isGuest {
-                    guestLine
-                        .padding(.top, 6)
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            ExperienceAccountBadge(isGuest: isGuest) { isShowingSignIn = true }
+            ExperienceSettingsButton(isGuest: isGuest) { isShowingSettings = true }
         }
         .animation(.calm, value: isGuest)
-    }
-
-    /// One muted line under the title for guests; opens the same sheet as the pill.
-    private var guestLine: some View {
-        Button {
-            BrandHaptics.tick()
-            isShowingSignIn = true
-        } label: {
-            Text("You're a guest on this phone. Family or wedding party? Keep your week on every device \(Image(systemName: "chevron.right"))")
-                .font(BrandLabel.font(size: 13, weight: .regular))
-                .foregroundStyle(BrandPalette.body)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint(Text("Opens Sign in with Apple."))
-    }
-
-    private func showSavedToast() {
-        toastTask?.cancel()
-        withAnimation(.calm) { savedToast = String(localized: "Saved. Your week now follows your Apple ID.") }
-        toastTask = Task {
-            try? await Task.sleep(for: .seconds(3.5))
-            guard !Task.isCancelled else { return }
-            withAnimation(.calm) { savedToast = nil }
-        }
     }
 
     private var resortHeading: some View {
