@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// "My Experience": the guest's own week first (their looks, how the app keeps them posted,
+/// "My Week": the guest's own week first (their looks, how the app keeps them posted,
 /// and every answered question), then AVA Resort Cancún itself: photographs, both maps
 /// and what's there.
 struct ExperienceView: View {
-    /// True while the My Experience tab is the one on screen.
+    /// True while the My Week tab is the one on screen.
     var isActive = true
 
     @Environment(ContentStore.self) private var content
@@ -242,10 +242,10 @@ struct ExperienceView: View {
     /// The tab's own two halves, as a small pill the thumb can find without looking.
     private var segmented: some View {
         HStack(spacing: 4) {
-            segmentButton("Your week", isOn: !isStayTab) {
+            segmentButton("My week", isOn: !isStayTab) {
                 isStayTab = false
             }
-            segmentButton("Our stay", isOn: isStayTab) {
+            segmentButton("My stay", isOn: isStayTab) {
                 isStayTab = true
             }
         }
@@ -273,9 +273,9 @@ struct ExperienceView: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-                Eyebrow(text: "Your wedding week")
+                Eyebrow(text: "The wedding week")
 
-                Text("My Experience")
+                Text("My Week")
                     .brandFont(.screenTitle)
                     .foregroundStyle(BrandPalette.ink)
 

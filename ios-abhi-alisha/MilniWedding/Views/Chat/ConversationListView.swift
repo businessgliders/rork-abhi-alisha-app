@@ -13,7 +13,7 @@ struct ConversationListView: View {
     @State private var updates = NotificationsStore.shared
     @State private var isComposing = false
     @State private var isAskingName = false
-    @State private var isShowingOutfits = false
+    @State private var isShowingSettings = false
     @State private var isShowingFamilySignIn = false
 
     var body: some View {
@@ -62,8 +62,8 @@ struct ConversationListView: View {
         .sheet(isPresented: $isShowingFamilySignIn) {
             FamilySignInSheet()
         }
-        .fullScreenCover(isPresented: $isShowingOutfits) {
-            MyOutfitsView()
+        .fullScreenCover(isPresented: $isShowingSettings) {
+            SettingsView()
         }
         .task {
             async let feed: Void = updates.refreshIfNeeded()
@@ -99,9 +99,9 @@ struct ConversationListView: View {
             }
             Section {
                 Button {
-                    isShowingOutfits = true
+                    isShowingSettings = true
                 } label: {
-                    Label("My Outfits", systemImage: "hanger")
+                    Label("My Settings", systemImage: "gearshape")
                 }
             }
             Section {

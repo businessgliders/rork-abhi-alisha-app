@@ -20,7 +20,7 @@ struct WeddingShell: View {
     @State private var areaRequest = AdminSession.request
     @State private var selection: AppTab = .home
     @State private var sidebarVisibility: NavigationSplitViewVisibility = .all
-    /// Settings opens over everything (build 38): from My Experience on the iPhone, from
+    /// Settings opens over everything (build 38): from My Week on the iPhone, from
     /// the sidebar on the Duo. Never a page inside the split view, whose own stack
     /// swallowed Settings' links.
     @State private var isShowingSettings = false

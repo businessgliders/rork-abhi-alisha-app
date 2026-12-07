@@ -14,7 +14,7 @@ enum AppTab: String, CaseIterable, Hashable, Identifiable {
     var id: String { rawValue }
 
     /// The four tabs on the iPhone bar, in order. Chat sits apart, in its own button;
-    /// Settings opens from the My Experience header.
+    /// Settings opens from the My Week header.
     static let barTabs: [AppTab] = [.home, .schedule, .story, .resort]
 
     /// The sidebar's main sections; Settings sits apart at the bottom.
@@ -26,15 +26,13 @@ enum AppTab: String, CaseIterable, Hashable, Identifiable {
         case .schedule: return "Schedule"
         case .chat: return "Chat"
         case .story: return "Gallery"
-        case .resort: return "My Experience"
+        case .resort: return "My Week"
         case .settings: return "Settings"
         }
     }
 
     /// The shorter name the narrow iPhone bar uses.
-    var barTitle: String {
-        self == .resort ? "My Week" : title
-    }
+    var barTitle: String { title }
 
     /// Outline-only SF Symbols — the fill variants are never used.
     var symbolName: String {

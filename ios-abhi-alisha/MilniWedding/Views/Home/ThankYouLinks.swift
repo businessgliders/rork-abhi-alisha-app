@@ -141,3 +141,57 @@ struct MyOutfitsHomeCard: View {
         }
     }
 }
+
+/// Home's way back to the toast this guest drafted. Shown only once a draft exists;
+/// the draft never leaves the phone.
+struct MyToastHomeCard: View {
+    let draft: ToastDraftStore.Draft
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            BrandHaptics.soft()
+            action()
+        } label: {
+            MatteCard(cornerRadius: 22) {
+                HStack(spacing: 16) {
+                    Image(systemName: "wineglass")
+                        .font(.system(size: 15, weight: .light))
+                        .foregroundStyle(BrandPalette.goldDeep)
+                        .frame(width: 44, height: 44)
+                        .overlay(Circle().stroke(BrandPalette.gold.opacity(0.5), lineWidth: 1))
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("My Toast")
+                            .brandFont(.bodyText)
+                            .foregroundStyle(BrandPalette.ink)
+                        Text(detail)
+                            .brandFont(.bodySmall)
+                            .foregroundStyle(BrandPalette.body)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .multilineTextAlignment(.leading)
+
+                    Spacer(minLength: 6)
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .light))
+                        .foregroundStyle(BrandPalette.gold)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityHint("Opens your toast draft")
+    }
+
+    private var detail: String {
+        let title = draft.text.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty
+            ? "Your draft is ready to practise."
+            : "\u{201C}\(title)\u{201D} is ready to practise."
+    }
+}

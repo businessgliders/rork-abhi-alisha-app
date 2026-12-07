@@ -69,7 +69,7 @@ extension AppleSignInLauncher: ASAuthorizationControllerPresentationContextProvi
 // MARK: - The button
 
 /// An ordinary SwiftUI button, with any label, that starts Sign in with Apple. Used for
-/// every custom-worded Apple entry point (join flow, My Experience, Settings → Account);
+/// every custom-worded Apple entry point (join flow, My Week, Settings → Account);
 /// places that show Apple's own black button keep `SignInWithAppleButton`.
 struct AppleSignInLinkButton<Label: View>: View {
     @State private var session = ChatSession.shared

@@ -14,6 +14,9 @@ struct HomeView: View {
     /// How far the sheet has risen, 0 at rest to 1 once it covers the hero.
     @State private var coverage: CGFloat = 0
     @State private var isShowingOutfits = false
+    @State private var isShowingToast = false
+    /// The newest toast this guest drafted for this wedding, if any (kept on the phone).
+    @State private var latestToast: ToastDraftStore.Draft?
     @State private var phase = WeddingPhase.shared
     @State private var isShowingVenues = false
     /// The wedding week's weather at the main venue, from Apple Weather.
@@ -77,6 +80,9 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $isShowingOutfits) {
             MyOutfitsView()
         }
+        .sheet(isPresented: $isShowingToast, onDismiss: syncToast) {
+            ToastWriterView()
+        }
         .fullScreenCover(isPresented: $isShowingVenues) {
             VenuesMapView()
                 .environment(store)
@@ -84,6 +90,7 @@ struct HomeView: View {
         .animation(.calm, value: isThankYou)
         .onAppear {
             syncMatch()
+            syncToast()
             openRSVPIfAsked()
             // Back on Home (after the couple's area, say): bring the wedding row up to
             // date, keeping the last good names if the load fails.
@@ -183,6 +190,13 @@ struct HomeView: View {
                 MyOutfitsHomeCard {
                     isShowingOutfits = true
                 }
+
+                if let latestToast {
+                    MyToastHomeCard(draft: latestToast) {
+                        isShowingToast = true
+                    }
+                    .transition(.opacity)
+                }
             }
 
             VStack(spacing: 12) {
@@ -272,6 +286,11 @@ struct HomeView: View {
             // So the couple's list knows whose phone this is.
             PushRegistrar.shared.guestNameMayHaveChanged()
         }
+    }
+
+    private func syncToast() {
+        let newest = ToastDraftStore.load().first { !$0.text.isEmpty }
+        withAnimation(.calm) { latestToast = newest }
     }
 
     private func openGallery() {

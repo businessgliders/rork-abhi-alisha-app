@@ -3,7 +3,7 @@ import SwiftUI
 
 // MARK: - Header button
 
-/// Top-right of the My Experience header: the way into Settings now that it has left
+/// Top-right of the My Week header: the way into Settings now that it has left
 /// the iPhone's tab bar. A gear for guests; the person's initials once signed in.
 struct ExperienceSettingsButton: View {
     let isGuest: Bool
