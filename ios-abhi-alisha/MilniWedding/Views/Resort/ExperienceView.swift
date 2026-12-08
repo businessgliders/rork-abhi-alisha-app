@@ -447,10 +447,10 @@ struct ExperienceUpdatesCard: View {
 
             ExperienceRow(
                 symbol: "platter.filled.bottom.iphone",
-                title: "Follow along on Lock Screen",
+                title: "Lock Screen",
                 detail: areLiveActivitiesOn
-                    ? "Each celebration appears on your Lock Screen an hour before it begins."
-                    : "Turn on Live Activities in Settings to follow each celebration.",
+                    ? "An hour before each event"
+                    : "Turn on in Settings",
                 action: openSettings
             ) {
                 ExperienceStatusPill(text: areLiveActivitiesOn ? "On" : "Off", isOn: areLiveActivitiesOn)
@@ -463,9 +463,9 @@ struct ExperienceUpdatesCard: View {
     }
 
     private var updatesDetail: String {
-        if push.isEnabled { return "Schedule changes, shuttle times and moments not to miss." }
-        if push.isDenied { return "Switched off for this app. Tap to turn them on in Settings." }
-        return "Tap to hear about schedule changes and moments not to miss."
+        if push.isEnabled { return "Changes and reminders" }
+        if push.isDenied { return "Turn on in Settings" }
+        return "Tap to turn on"
     }
 
     private func tapUpdates() {

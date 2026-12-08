@@ -22,21 +22,19 @@ struct ExperienceTiles: View {
             QuestionsWeekRow(
                 title: "Questions",
                 subtitle: questionsSubtitle,
-                icon: { TileIcon(kind: .questions) },
+                icon: { TileIcon(kind: .questions, size: 54, symbolSize: 21) },
                 action: onQuestions
             )
 
             HStack(alignment: .top, spacing: 12) {
                 SmallExperienceTile(
                     title: "Packing list",
-                    subtitle: "From your events and the forecast",
-                    icon: { TileIcon(kind: .packing, size: 36) },
+                    icon: { TileIcon(kind: .packing, size: 54, symbolSize: 21) },
                     action: onPacking
                 )
                 SmallExperienceTile(
                     title: "A toast",
-                    subtitle: "Drafted privately",
-                    icon: { TileIcon(kind: .toast, size: 36) },
+                    icon: { TileIcon(kind: .toast, size: 54, symbolSize: 21) },
                     action: onToast
                 )
             }
@@ -78,7 +76,7 @@ private struct OutfitsFeatureCard: View {
         } label: {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top) {
-                    TileIcon(kind: .outfits, size: 54)
+                    TileIcon(kind: .outfits, size: 68, symbolSize: 26)
                     Spacer(minLength: 8)
                     Text("Signature")
                         .font(BrandLabel.font(size: 10, weight: .semibold))
@@ -90,15 +88,9 @@ private struct OutfitsFeatureCard: View {
                         .background(Capsule().fill(BrandPalette.goldDeep))
                 }
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("My Outfits")
-                        .brandFont(.eventTitle)
-                        .foregroundStyle(BrandPalette.ink)
-                    Text("Plan a look for every event, so nothing is a surprise on the day.")
-                        .brandFont(.bodySmall)
-                        .foregroundStyle(BrandPalette.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text("My Outfits")
+                    .brandFont(.eventTitle)
+                    .foregroundStyle(BrandPalette.ink)
 
                 if total > 0 {
                     HStack(spacing: 10) {
@@ -124,10 +116,10 @@ private struct OutfitsFeatureCard: View {
                     HStack(spacing: 6) { chips }
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 6) {
-                            FeatureChip(text: "Dress codes per event")
-                            FeatureChip(text: "Photos of your looks")
+                            FeatureChip(text: "Dress codes")
+                            FeatureChip(text: "Your photos")
                         }
-                        FeatureChip(text: "Private to you")
+                        FeatureChip(text: "Private")
                     }
                     VStack(alignment: .leading, spacing: 6) { chips }
                 }
@@ -151,9 +143,9 @@ private struct OutfitsFeatureCard: View {
 
     @ViewBuilder
     private var chips: some View {
-        FeatureChip(text: "Dress codes per event")
-        FeatureChip(text: "Photos of your looks")
-        FeatureChip(text: "Private to you")
+        FeatureChip(text: "Dress codes")
+        FeatureChip(text: "Your photos")
+        FeatureChip(text: "Private")
     }
 }
 
@@ -213,10 +205,9 @@ private struct QuestionsWeekRow<Icon: View>: View {
     }
 }
 
-/// A small feature: half width, a smaller icon and a short line.
+/// A small feature: half width, an icon and its name.
 private struct SmallExperienceTile<Icon: View>: View {
     let title: String
-    let subtitle: String
     @ViewBuilder let icon: () -> Icon
     let action: () -> Void
 
@@ -226,21 +217,15 @@ private struct SmallExperienceTile<Icon: View>: View {
             action()
         } label: {
             MatteCard(cornerRadius: 18) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 14) {
                     icon()
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title)
-                            .brandFont(.bodyText)
-                            .foregroundStyle(BrandPalette.ink)
-                        Text(subtitle)
-                            .brandFont(.bodySmall)
-                            .foregroundStyle(BrandPalette.body)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .multilineTextAlignment(.leading)
+                    Text(title)
+                        .brandFont(.bodyText)
+                        .foregroundStyle(BrandPalette.ink)
+                        .multilineTextAlignment(.leading)
                 }
-                .padding(14)
-                .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .topLeading)
+                .padding(18)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
         .buttonStyle(PressableStyle())
@@ -257,6 +242,7 @@ struct TileIcon: View {
 
     let kind: Kind
     var size: CGFloat = 46
+    var symbolSize: CGFloat = 17
 
     @State private var moving = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -282,13 +268,13 @@ struct TileIcon: View {
         switch kind {
         case .outfits:
             Image(systemName: "tshirt")
-                .font(.system(size: 17, weight: .light))
+                .font(.system(size: symbolSize, weight: .light))
                 .foregroundStyle(BrandPalette.goldDeep)
                 .rotationEffect(.degrees(moving ? 7 : -7), anchor: .top)
 
         case .questions:
             Image(systemName: "questionmark.bubble")
-                .font(.system(size: 17, weight: .light))
+                .font(.system(size: symbolSize, weight: .light))
                 .foregroundStyle(BrandPalette.goldDeep)
                 .offset(y: moving ? -3 : 3)
 
@@ -301,21 +287,21 @@ struct TileIcon: View {
                     .stroke(BrandPalette.gold, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Image(systemName: "suitcase")
-                    .font(.system(size: 12, weight: .light))
+                    .font(.system(size: symbolSize * 0.7, weight: .light))
                     .foregroundStyle(BrandPalette.goldDeep)
             }
-            .frame(width: 24, height: 24)
+            .frame(width: symbolSize * 1.4, height: symbolSize * 1.4)
 
         case .toast:
             ZStack {
                 Image(systemName: "wineglass")
-                    .font(.system(size: 17, weight: .light))
+                    .font(.system(size: symbolSize, weight: .light))
                     .foregroundStyle(BrandPalette.goldDeep)
                     .rotationEffect(.degrees(moving ? 9 : -9), anchor: .bottom)
                 Image(systemName: "sparkles")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(BrandPalette.gold)
-                    .offset(x: 12, y: -12)
+                    .offset(x: symbolSize * 0.7, y: -symbolSize * 0.7)
                     .opacity(moving ? 1 : 0.25)
             }
         }

@@ -200,7 +200,7 @@ struct ConversationListView: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(BrandPalette.goldDeep)
                     .accessibilityHidden(true)
-                Eyebrow(text: "Notice board · From \(ActiveWedding.couple)", size: 9.5)
+                Eyebrow(text: "Notice board", size: 9.5)
             }
             .padding(.leading, 4)
             .padding(.bottom, 2)
@@ -220,7 +220,7 @@ struct ConversationListView: View {
 
             if WeddingContext.shared.canGuestChat {
                 HStack(spacing: 10) {
-                    Eyebrow(text: "Talk with every guest", size: 9.5)
+                    Eyebrow(text: "Guests", size: 9.5)
                     Rectangle()
                         .fill(BrandPalette.hairline)
                         .frame(height: 1)
@@ -250,11 +250,11 @@ struct ConversationListView: View {
     }
 
     private var questionsPreview: String {
-        if !session.isSignedIn { return "Ask anything. Just your name needed" }
+        if !session.isSignedIn { return "Ask anything" }
         if session.phase == .blocked { return "Not available" }
         guard let conversation = store.openConversation,
               store.previews[conversation.id] != nil else {
-            return "Ask anything, chat with every guest"
+            return "Ask anything"
         }
         return store.previewText(for: conversation)
     }
@@ -399,7 +399,7 @@ private struct NoticeBoardCard: View {
                     Text(body)
                         .brandFont(.bodySmall)
                         .foregroundStyle(BrandPalette.body)
-                        .lineLimit(3)
+                        .lineLimit(2)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -407,19 +407,16 @@ private struct NoticeBoardCard: View {
                 Text("Nothing pinned yet")
                     .brandFont(.eventTitleSmall)
                     .foregroundStyle(BrandPalette.ink)
-                Text("News from \(ActiveWedding.couple) will appear here.")
-                    .brandFont(.bodySmall)
-                    .foregroundStyle(BrandPalette.body)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
+            if count > 1 {
             Rectangle()
                 .fill(BrandPalette.gold.opacity(0.35))
                 .frame(height: 1)
                 .padding(.top, 4)
 
             HStack(spacing: 6) {
-                Text(count > 1 ? "All notices (\(count))" : "Open the notice board")
+                Text("All notices (\(count))")
                     .font(BrandLabel.font(size: 10.5, weight: .semibold))
                     .tracking(1.3)
                     .textCase(.uppercase)
@@ -429,10 +426,11 @@ private struct NoticeBoardCard: View {
             }
             .foregroundStyle(BrandPalette.goldDeep)
             .frame(minHeight: 30)
+            }
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 18)
-        .padding(.bottom, 10)
+        .padding(.horizontal, 20)
+        .padding(.top, 20)
+        .padding(.bottom, count > 1 ? 10 : 20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -461,8 +459,8 @@ private struct ChannelRow: View {
     let isHighlighted: Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            ChannelBadge(kind: badge, size: 56)
+        HStack(alignment: .center, spacing: 16) {
+            ChannelBadge(kind: badge, size: 64)
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -504,22 +502,11 @@ private struct ChannelRow: View {
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
-
-                HStack(spacing: 6) {
-                    Text(badge == .announcements ? "Read the latest" : "Open the chat")
-                        .font(BrandLabel.font(size: 10.5, weight: .semibold))
-                        .tracking(1.3)
-                        .textCase(.uppercase)
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 9.5, weight: .semibold))
-                }
-                .foregroundStyle(BrandPalette.goldDeep)
-                .padding(.top, 6)
             }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 18)
-        .frame(maxWidth: .infinity, minHeight: 128, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(isHighlighted ? AnyShapeStyle(BrandPalette.gold.opacity(0.1)) : AnyShapeStyle(BrandPalette.card))
@@ -548,8 +535,8 @@ private struct StartFamilyChatButton: View {
                 HStack(spacing: 12) {
                     Image(systemName: "person.2")
                         .symbolVariant(.none)
-                        .font(.system(size: 15, weight: .light))
-                        .frame(width: 34, height: 34)
+                        .font(.system(size: 18, weight: .light))
+                        .frame(width: 44, height: 44)
                         .overlay(Circle().stroke(BrandPalette.gold.opacity(0.45), lineWidth: 1))
                     Text("Start a family chat")
                         .font(BrandLabel.font(size: 12, weight: .semibold))
@@ -561,18 +548,12 @@ private struct StartFamilyChatButton: View {
                 }
                 .foregroundStyle(BrandPalette.goldDeep)
                 .padding(.horizontal, 14)
-                .frame(minHeight: 58)
+                .frame(minHeight: 66)
                 .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(BrandPalette.card))
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(BrandPalette.hairline, lineWidth: 1))
             }
             .buttonStyle(PressableStyle())
-            .accessibilityHint("For family. Asks you to sign in with Apple.")
-
-            Text("For family: a private room, small groups and one-to-one chats.")
-                .brandFont(.bodySmall)
-                .foregroundStyle(BrandPalette.body.opacity(0.85))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 6)
+            .accessibilityHint("For family: a private room, small groups and one-to-one chats. Asks you to sign in with Apple.")
         }
     }
 }
