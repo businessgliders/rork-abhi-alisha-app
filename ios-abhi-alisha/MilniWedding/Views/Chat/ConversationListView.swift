@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The Chat tab, guests first. Two large cards everyone shares sit at the top:
-/// Announcements (read-only, no sign-in) and Questions & Chat (just a name). Below them,
+/// The Chat tab, guests first. The couple's notice board sits at the top (read-only,
+/// no sign-in); below a divider, Questions & Chat for every guest (just a name). Below them,
 /// a quiet "Start a family chat" button that asks for Sign in with Apple only when
 /// tapped; or, for family, a waiting note or the family's conversations with the family
 /// room pinned first. Everything opens from the phone's saved copy, then refreshes quietly.
@@ -195,50 +195,58 @@ struct ConversationListView: View {
 
     private var channels: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Eyebrow(text: "For every guest", size: 9.5)
-                .padding(.leading, 4)
-                .padding(.bottom, 2)
+            HStack(spacing: 7) {
+                Image(systemName: "pin")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(BrandPalette.goldDeep)
+                    .accessibilityHidden(true)
+                Eyebrow(text: "Notice board · From \(ActiveWedding.couple)", size: 9.5)
+            }
+            .padding(.leading, 4)
+            .padding(.bottom, 2)
 
             Button {
                 BrandHaptics.tick()
                 path.append(.announcements)
             } label: {
-                ChannelRow(
-                    badge: .announcements,
-                    title: "Announcements",
-                    preview: announcementPreview,
-                    time: updates.latest?.sentAt,
-                    isUnread: updates.hasUnread,
-                    usesRelativeTime: true,
-                    isHighlighted: true
+                NoticeBoardCard(
+                    latest: updates.latest,
+                    count: updates.records.count,
+                    isUnread: updates.hasUnread
                 )
             }
             .buttonStyle(PressableStyle())
-            .accessibilityHint("From \(ActiveWedding.couple), read only")
+            .accessibilityHint("From \(ActiveWedding.couple), read only. Opens every notice.")
 
             if WeddingContext.shared.canGuestChat {
-            Button(action: openQuestions) {
-                ChannelRow(
-                    badge: .questions,
-                    title: "Questions & Chat",
-                    preview: questionsPreview,
-                    time: store.openConversation.map(store.lastActivity).flatMap { $0 == .distantPast ? nil : $0 },
-                    isUnread: store.openConversation.map(store.isUnread) ?? false,
-                    isMuted: store.openConversation.map { store.isMuted($0.id) } ?? false,
-                    isHighlighted: false
-                )
-            }
-            .buttonStyle(PressableStyle())
-            .accessibilityHint(session.isSignedIn ? "Open to every guest" : "Asks for your name, then opens the chat")
-            .transition(.opacity)
+                HStack(spacing: 10) {
+                    Eyebrow(text: "Talk with every guest", size: 9.5)
+                    Rectangle()
+                        .fill(BrandPalette.hairline)
+                        .frame(height: 1)
+                }
+                .padding(.leading, 4)
+                .padding(.top, 18)
+                .padding(.bottom, 2)
+                .accessibilityAddTraits(.isHeader)
+
+                Button(action: openQuestions) {
+                    ChannelRow(
+                        badge: .questions,
+                        title: "Questions & Chat",
+                        preview: questionsPreview,
+                        time: store.openConversation.map(store.lastActivity).flatMap { $0 == .distantPast ? nil : $0 },
+                        isUnread: store.openConversation.map(store.isUnread) ?? false,
+                        isMuted: store.openConversation.map { store.isMuted($0.id) } ?? false,
+                        isHighlighted: false
+                    )
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityHint(session.isSignedIn ? "Open to every guest" : "Asks for your name, then opens the chat")
+                .transition(.opacity)
             }
         }
         .animation(.calm, value: WeddingContext.shared.canGuestChat)
-    }
-
-    private var announcementPreview: String {
-        guard let latest = updates.latest else { return "News from \(ActiveWedding.couple) will appear here" }
-        return latest.title ?? latest.body ?? "A note from \(ActiveWedding.couple)"
     }
 
     private var questionsPreview: String {
@@ -354,7 +362,94 @@ struct ConversationListView: View {
     }
 }
 
-/// One of the two shared channels: a large card, front and centre for every guest.
+/// The couple's notice board: not a chat, so it reads like a pinned note. The latest
+/// notice is shown in full (title, date, the first lines), with a way into all of them.
+private struct NoticeBoardCard: View {
+    let latest: NotificationRecord?
+    let count: Int
+    let isUnread: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let latest {
+                HStack(spacing: 8) {
+                    if isUnread {
+                        Text("New")
+                            .font(BrandLabel.font(size: 10.5, weight: .semibold))
+                            .foregroundStyle(BrandPalette.goldDeep)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(BrandPalette.gold.opacity(0.2)))
+                            .transition(.opacity)
+                    }
+                    if let sent = latest.sentAt {
+                        Text(sent.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
+                            .font(BrandLabel.font(size: 11.5, weight: .regular))
+                            .foregroundStyle(BrandPalette.body)
+                    }
+                }
+
+                Text(latest.title ?? "A note from \(ActiveWedding.couple)")
+                    .brandFont(.eventTitleSmall)
+                    .foregroundStyle(BrandPalette.ink)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let body = latest.body, body != latest.title {
+                    Text(body)
+                        .brandFont(.bodySmall)
+                        .foregroundStyle(BrandPalette.body)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Text("Nothing pinned yet")
+                    .brandFont(.eventTitleSmall)
+                    .foregroundStyle(BrandPalette.ink)
+                Text("News from \(ActiveWedding.couple) will appear here.")
+                    .brandFont(.bodySmall)
+                    .foregroundStyle(BrandPalette.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Rectangle()
+                .fill(BrandPalette.gold.opacity(0.35))
+                .frame(height: 1)
+                .padding(.top, 4)
+
+            HStack(spacing: 6) {
+                Text(count > 1 ? "All notices (\(count))" : "Open the notice board")
+                    .font(BrandLabel.font(size: 10.5, weight: .semibold))
+                    .tracking(1.3)
+                    .textCase(.uppercase)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+            }
+            .foregroundStyle(BrandPalette.goldDeep)
+            .frame(minHeight: 30)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 18)
+        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(BrandPalette.gold.opacity(0.13))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(BrandPalette.gold.opacity(0.5), lineWidth: 1)
+        )
+        .shadow(color: BrandPalette.gold.opacity(0.18), radius: 16, x: 0, y: 8)
+        .animation(.calm, value: isUnread)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isUnread ? "New" : "")
+    }
+}
+
+/// The shared guest chat: a large card everyone can open.
 private struct ChannelRow: View {
     let badge: ChannelBadge.Kind
     let title: String
