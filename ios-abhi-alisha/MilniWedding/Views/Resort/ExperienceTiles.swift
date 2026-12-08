@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - Feature tiles
 
-/// The guest's week: Questions first as a full-width row, then My Outfits as the large
-/// signature card, Packing list and A toast as two small tiles, and a row into the resort. Each icon
+/// The guest's week: Questions and Resort details as full-width rows, then My Outfits as
+/// the large card, and Packing list and A toast as two small tiles. Each icon
 /// carries a slow, gentle loop that stops the moment Reduce Motion is on.
 struct ExperienceTiles: View {
     var onOutfits: () -> Void
@@ -27,6 +27,16 @@ struct ExperienceTiles: View {
                 action: onQuestions
             )
 
+            if let resortName {
+                QuestionsWeekRow(
+                    title: "Resort details",
+                    subtitle: resortName,
+                    icon: { ResortIcon() },
+                    action: onResort
+                )
+                .accessibilityHint("Opens My stay")
+            }
+
             OutfitsFeatureCard(filled: outfitProgress.filled, total: outfitProgress.total, action: onOutfits)
 
             HStack(alignment: .top, spacing: 12) {
@@ -42,16 +52,6 @@ struct ExperienceTiles: View {
                 )
             }
             .fixedSize(horizontal: false, vertical: true)
-
-            if let resortName {
-                QuestionsWeekRow(
-                    title: "Resort details",
-                    subtitle: resortName,
-                    icon: { ResortIcon() },
-                    action: onResort
-                )
-                .accessibilityHint("Opens My stay")
-            }
         }
         .task {
             outfits.syncUser()
