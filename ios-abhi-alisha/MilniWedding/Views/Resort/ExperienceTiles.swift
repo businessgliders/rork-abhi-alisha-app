@@ -73,8 +73,8 @@ struct ExperienceTiles: View {
     }
 }
 
-/// My Outfits, the signature feature: a large card with a badge, what it is for,
-/// progress, and three short chips naming what it does.
+/// My Outfits, the main feature: a large card with progress and three short chips
+/// naming what it does.
 private struct OutfitsFeatureCard: View {
     let filled: Int
     let total: Int
@@ -88,18 +88,7 @@ private struct OutfitsFeatureCard: View {
             action()
         } label: {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top) {
-                    TileIcon(kind: .outfits, size: 68, symbolSize: 26)
-                    Spacer(minLength: 8)
-                    Text("Signature")
-                        .font(BrandLabel.font(size: 10, weight: .semibold))
-                        .tracking(1.6)
-                        .textCase(.uppercase)
-                        .foregroundStyle(BrandPalette.background)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(BrandPalette.goldDeep))
-                }
+                TileIcon(kind: .outfits, size: 68, symbolSize: 26)
 
                 Text("My Outfits")
                     .brandFont(.eventTitle)

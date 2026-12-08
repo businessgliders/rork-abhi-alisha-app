@@ -174,13 +174,6 @@ struct ExperienceView: View {
             .padding(.horizontal, 22)
             .padding(.top, 18)
 
-            VStack(alignment: .leading, spacing: 14) {
-                SectionHeading(text: "Stay in the loop")
-                ExperienceUpdatesCard()
-            }
-            .padding(.horizontal, 22)
-            .padding(.top, 36)
-
             if showsVenuesMap && !showsResort {
                 venuesLink
                     .padding(.horizontal, 22)

@@ -185,8 +185,6 @@ struct HomeView: View {
                     WeddingEmptyState()
                 }
 
-                NotifyUpdatesCard()
-
                 MyOutfitsHomeCard {
                     isShowingOutfits = true
                 }
@@ -197,6 +195,12 @@ struct HomeView: View {
                     }
                     .transition(.opacity)
                 }
+
+                VStack(alignment: .leading, spacing: 14) {
+                    SectionHeading(text: "Stay in the loop")
+                    ExperienceUpdatesCard()
+                }
+                .padding(.top, 14)
             }
 
             VStack(spacing: 12) {
