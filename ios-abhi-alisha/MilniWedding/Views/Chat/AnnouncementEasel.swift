@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Announcements as a notice board: the shown notice stands on a thin gold easel, and up
-/// to three earlier sheets lean behind it on the left, their dates written up the edge.
+/// Announcements as a notice board: the shown notice stands centred on a thin gold easel,
+/// with up to three other notices fanned in a stack directly behind it.
 /// Tapping a sheet lifts it onto the easel and the one it replaces goes back into the
 /// stack; swiping right steps to older notices, left to newer. The whole board is one
 /// composition scaled to the space between the header and the tab bar.
@@ -23,7 +23,7 @@ struct AnnouncementEasel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let design = CGSize(width: 320, height: 420)
-    private static let navigatorHeight: CGFloat = 76
+    private static let navigatorHeight: CGFloat = 52
 
     private var index: Int {
         guard let pinnedID, let found = records.firstIndex(where: { $0.id == pinnedID }) else { return 0 }
@@ -92,9 +92,7 @@ struct AnnouncementEasel: View {
     // MARK: Stage
 
     /// Positions in the 320 × 420 design space.
-    private static let sign = CGRect(x: 80, y: 40, width: 224, height: 326)
-    /// Where every leaning sheet's bottom-right corner rests, hidden behind the sign.
-    private static let lean = CGPoint(x: 222, y: 340)
+    private static let sign = CGRect(x: 48, y: 40, width: 224, height: 326)
 
     private func stage(_ record: NotificationRecord) -> some View {
         let sign = Self.sign
@@ -111,12 +109,9 @@ struct AnnouncementEasel: View {
                 } ?? false) {
                     pin(sheet)
                 }
-                .frame(width: LeaningSheet.size(depth).width, height: LeaningSheet.size(depth).height)
-                .rotationEffect(.degrees(LeaningSheet.angles[depth]), anchor: .bottomTrailing)
-                .position(
-                    x: Self.lean.x - LeaningSheet.size(depth).width / 2,
-                    y: Self.lean.y - LeaningSheet.size(depth).height / 2
-                )
+                .frame(width: sign.width, height: sign.height)
+                .rotationEffect(.degrees(LeaningSheet.angles[depth]), anchor: .bottom)
+                .position(x: sign.midX, y: sign.midY)
                 .transition(.opacity)
             }
 
@@ -180,25 +175,17 @@ struct AnnouncementEasel: View {
     }
 }
 
-// MARK: - Leaning sheets
+// MARK: - Stacked sheets
 
-/// A blank earlier notice leaning behind the easel; only its left edge shows, with the
-/// date written up it in small caps. Each one further back is darker and fainter.
+/// Another notice in the stack behind the sign: a plain sheet fanned a few degrees to
+/// one side, so its edge shows. Tapping it puts it on the easel.
 private struct LeaningSheet: View {
     let record: NotificationRecord
     let depth: Int
     let isNewer: Bool
     let action: () -> Void
 
-    static let angles: [Double] = [-9, -13, -17]
-
-    static func size(_ depth: Int) -> CGSize {
-        CGSize(width: 168, height: 262 - CGFloat(depth) * 14)
-    }
-
-    private var dateText: String {
-        record.sentAt?.formatted(.dateTime.month(.abbreviated).day()).uppercased() ?? "EARLIER"
-    }
+    static let angles: [Double] = [4, -4, 7.5]
 
     var body: some View {
         Button(action: action) {
@@ -206,30 +193,16 @@ private struct LeaningSheet: View {
                 .fill(EaselPaper.color)
                 .overlay(
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(Color.black.opacity(0.05 + 0.05 * Double(depth)))
+                        .fill(Color.black.opacity(0.04 + 0.04 * Double(depth)))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
                         .stroke(BrandPalette.gold.opacity(0.35 - 0.07 * Double(depth)), lineWidth: 0.75)
                 )
-                .overlay(alignment: .topLeading) {
-                    Text(dateText)
-                        .font(BrandLabel.font(size: 9, weight: .semibold))
-                        .tracking(2)
-                        .foregroundStyle(BrandPalette.goldDeep.opacity(0.9))
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .fixedSize()
-                        .rotationEffect(.degrees(-90))
-                        .frame(width: 14, height: 84)
-                        .padding(.leading, 5)
-                        .padding(.top, 18)
-                }
-                .shadow(color: Color.black.opacity(0.1), radius: 5, x: -2, y: 3)
+                .shadow(color: Color.black.opacity(0.08), radius: 6, x: 0, y: 3)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
-        .opacity(1 - 0.16 * Double(depth))
         .accessibilityLabel(accessibilityTitle)
         .accessibilityHint("Puts it on the easel")
     }
@@ -244,7 +217,7 @@ private struct LeaningSheet: View {
 
 // MARK: - Navigator
 
-/// "‹ EARLIER · ● ● ━ · LATEST ›" with a quiet hint underneath.
+/// "‹ EARLIER · ● ● ━ · LATEST ›".
 private struct EaselNavigator: View {
     let count: Int
     /// 0 is the latest.
@@ -263,13 +236,6 @@ private struct EaselNavigator: View {
         let half = Self.maxDots / 2
         let lower = min(max(0, at - half), positions.count - Self.maxDots)
         return Array(positions[lower..<(lower + Self.maxDots)])
-    }
-
-    private var hint: String {
-        if olderCount == 0 { return "This is the first notice" }
-        let leaning = min(olderCount, 3)
-        let noun = leaning == 1 ? "1 earlier notice" : "\(leaning) earlier notices"
-        return "\(noun) leaning behind · tap one or swipe right"
     }
 
     var body: some View {
@@ -319,15 +285,6 @@ private struct EaselNavigator: View {
             .buttonStyle(PressableStyle())
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-
-            Text(hint)
-                .brandFont(.bodyItalic)
-                .foregroundStyle(BrandPalette.body)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .contentTransition(.opacity)
-                .padding(.horizontal, 12)
         }
     }
 }

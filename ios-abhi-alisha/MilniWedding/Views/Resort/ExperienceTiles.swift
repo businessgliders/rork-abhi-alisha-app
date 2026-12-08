@@ -2,14 +2,17 @@ import SwiftUI
 
 // MARK: - Feature tiles
 
-/// The guest's week, sized by weight: My Outfits as the large signature card, Questions
-/// as a full-width row, and Packing list and A toast as two small tiles. Each icon
+/// The guest's week: Questions first as a full-width row, then My Outfits as the large
+/// signature card, Packing list and A toast as two small tiles, and a row into the resort. Each icon
 /// carries a slow, gentle loop that stops the moment Reduce Motion is on.
 struct ExperienceTiles: View {
     var onOutfits: () -> Void
     var onQuestions: () -> Void
     var onPacking: () -> Void
     var onToast: () -> Void
+    /// The resort's name when there is a stay to show; nil hides the resort row.
+    var resortName: String? = nil
+    var onResort: () -> Void = {}
 
     @Environment(ContentStore.self) private var content
     @Environment(ScheduleStore.self) private var schedule
@@ -17,14 +20,14 @@ struct ExperienceTiles: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            OutfitsFeatureCard(filled: outfitProgress.filled, total: outfitProgress.total, action: onOutfits)
-
             QuestionsWeekRow(
                 title: "Questions",
                 subtitle: questionsSubtitle,
                 icon: { TileIcon(kind: .questions, size: 54, symbolSize: 21) },
                 action: onQuestions
             )
+
+            OutfitsFeatureCard(filled: outfitProgress.filled, total: outfitProgress.total, action: onOutfits)
 
             HStack(alignment: .top, spacing: 12) {
                 SmallExperienceTile(
@@ -39,6 +42,16 @@ struct ExperienceTiles: View {
                 )
             }
             .fixedSize(horizontal: false, vertical: true)
+
+            if let resortName {
+                QuestionsWeekRow(
+                    title: "Resort details",
+                    subtitle: resortName,
+                    icon: { ResortIcon() },
+                    action: onResort
+                )
+                .accessibilityHint("Opens My stay")
+            }
         }
         .task {
             outfits.syncUser()
@@ -229,6 +242,20 @@ private struct SmallExperienceTile<Icon: View>: View {
             }
         }
         .buttonStyle(PressableStyle())
+    }
+}
+
+/// The resort row's coin: a still building, matching the tile icons' size.
+private struct ResortIcon: View {
+    var body: some View {
+        ZStack {
+            Circle().fill(BrandPalette.gold.opacity(0.1))
+            Image(systemName: "building.columns")
+                .font(.system(size: 21, weight: .light))
+                .foregroundStyle(BrandPalette.goldDeep)
+        }
+        .frame(width: 54, height: 54)
+        .accessibilityHidden(true)
     }
 }
 

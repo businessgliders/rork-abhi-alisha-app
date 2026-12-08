@@ -164,7 +164,12 @@ struct ExperienceView: View {
                 onOutfits: { isShowingOutfits = true },
                 onQuestions: { isShowingQuestions = true },
                 onPacking: { isShowingPacking = true },
-                onToast: { isShowingToast = true }
+                onToast: { isShowingToast = true },
+                resortName: showsResort ? ActiveWedding.place : nil,
+                onResort: {
+                    BrandHaptics.tick()
+                    withAnimation(.calm) { isStayTab = true }
+                }
             )
             .padding(.horizontal, 22)
             .padding(.top, 18)
