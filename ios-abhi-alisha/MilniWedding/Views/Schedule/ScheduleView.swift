@@ -285,6 +285,7 @@ struct ScheduleView: View {
                     showsAttirePreview: isTallLayout && !event.attirePhotos.isEmpty,
                     onOpenDetails: { detailEvent = event }
                 )
+                .overlay(GildedRim(cornerRadius: 26))
                 .id(event.id)
                 .transition(
                     .asymmetric(
@@ -298,6 +299,7 @@ struct ScheduleView: View {
         // The pile of sheets behind always matches the card on top, tall or short.
         .background {
             if selectedEvent != nil {
+                CardHalo(cornerRadius: 26)
                 StackedPaperBacking(
                     sheetsBehind: min(2, max(events.count - selectedIndex - 1, 0))
                 )
