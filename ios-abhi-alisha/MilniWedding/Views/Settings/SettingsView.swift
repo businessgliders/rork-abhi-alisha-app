@@ -117,15 +117,18 @@ struct SettingsView: View {
                     profileCard
                         .padding(.top, 28)
 
-                    if isGuest {
-                        SettingsSignInLine { isShowingSignIn = true }
-                            .padding(.top, 6)
-                            .padding(.horizontal, 4)
-                    }
-
                     SettingsCard {
                         SettingsLink(route: .weddings, symbol: "heart", title: "Your weddings",
                                      value: "\(max(context.myWeddings.count, 1))")
+                        if isGuest {
+                            SettingsDivider()
+                            SettingsButtonRow(symbol: "apple.logo", title: "Sign in with Apple", value: "For family") {
+                                isShowingSignIn = true
+                            } trailing: {
+                                ExperienceChevron()
+                            }
+                            .accessibilityHint("For family and the wedding party. Keeps your week on every device.")
+                        }
                     }
                     .padding(.top, 26)
 
@@ -271,7 +274,7 @@ struct SettingsView: View {
                             .foregroundStyle(BrandPalette.ink)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(session.isAnonymous || !session.isSignedIn
-                             ? "Guest on this phone · Account & sign-in"
+                             ? "Guest on this phone"
                              : "Signed in with Apple")
                             .brandFont(.bodySmall)
                             .foregroundStyle(BrandPalette.body)

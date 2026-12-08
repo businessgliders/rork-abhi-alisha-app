@@ -37,40 +37,9 @@ struct ExperienceSettingsButton: View {
     }
 }
 
-/// In Settings, for guests only: one quiet line that opens the Sign in with Apple
-/// sheet on a tap. Never shown on its own; family are told to sign in anyway.
-struct SettingsSignInLine: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            BrandHaptics.tick()
-            action()
-        } label: {
-            HStack(spacing: 6) {
-                Text("Family or wedding party?")
-                    .foregroundStyle(BrandPalette.body)
-                HStack(spacing: 4) {
-                    Image(systemName: "apple.logo")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text("Sign in with Apple")
-                }
-                .foregroundStyle(BrandPalette.goldDeep)
-            }
-            .font(BrandLabel.font(size: 13, weight: .medium))
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Family or wedding party? Sign in with Apple"))
-        .accessibilityHint(Text("Keeps your week on every device."))
-    }
-}
-
 // MARK: - The sheet
 
-/// The short sheet behind the Sign in pill and the guest line: who it's for, what moves
+/// The short sheet behind the Sign in pill and Settings' Sign in with Apple row: who it's for, what moves
 /// across, Apple's own black button and Not now. Closes itself once sign-in lands.
 struct AppleSignInSheet: View {
     @Environment(\.dismiss) private var dismiss
