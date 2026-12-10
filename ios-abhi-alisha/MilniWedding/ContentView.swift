@@ -20,6 +20,8 @@ struct WeddingShell: View {
     @State private var areaRequest = AdminSession.request
     @State private var selection: AppTab = .home
     @State private var sidebarVisibility: NavigationSplitViewVisibility = .all
+    /// How far Home's sheet has risen, so the pills above it can fade away.
+    @State private var homeCoverage: CGFloat = 0
     /// Settings opens over everything (build 38): from My Week on the iPhone, from
     /// the sidebar on the Duo. Never a page inside the split view, whose own stack
     /// swallowed Settings' links.
@@ -158,7 +160,8 @@ struct WeddingShell: View {
         }
         .animation(.calm, value: isReadingThread)
         .overlay(alignment: .top) {
-            ScreenChrome(showsCrest: selection == .home, onHost: { admin.requestEntry() })
+            ScreenChrome(showsCrest: selection == .home, onHost: { admin.requestEntry() },
+                         showsMark: false, coverage: homeCoverage)
         }
     }
 
@@ -181,7 +184,8 @@ struct WeddingShell: View {
             }
             .overlay(alignment: .top) {
                 ScreenChrome(showsCrest: selection == .home, showsSwitcher: false,
-                             onHost: { admin.requestEntry() })
+                             onHost: { admin.requestEntry() },
+                             showsMark: false, coverage: homeCoverage)
             }
             .toolbarBackground(.hidden, for: .navigationBar)
         }
@@ -217,6 +221,7 @@ struct WeddingShell: View {
                     .accessibilityHidden(selection != tab)
             }
         }
+        .onPreferenceChange(HomeCoverageKey.self) { homeCoverage = $0 }
         .animation(.softFade, value: selection)
         // Pinned to the window, so a screen that runs taller on a short wide window
         // (the folding iPhone's inner screen) can never push the chrome or the tab

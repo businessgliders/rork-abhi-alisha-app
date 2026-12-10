@@ -14,6 +14,10 @@ struct ScreenChrome: View {
     var showsSwitcher = true
     /// Opens the host area; the pill shows only to the couple and co-hosts.
     var onHost: (() -> Void)? = nil
+    /// Home sets the crest on its photograph instead, so the sheet slides over it.
+    var showsMark = true
+    /// How far Home's sheet has risen (0–1); the pills fade away as it covers the photo.
+    var coverage: CGFloat = 0
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
@@ -36,17 +40,27 @@ struct ScreenChrome: View {
                     }
                 }
                 .padding(.top, isWide ? 10 : 6)
+                .opacity(Double(max(0, 1 - coverage * 2.5)))
+                .allowsHitTesting(coverage < 0.3)
             }
 
             Spacer(minLength: 0)
 
-            if showsCrest {
+            if showsCrest && showsMark {
                 CoupleCrest(finish: .lit)
             }
         }
         .padding(.horizontal, isWide ? 28 : 16)
         .padding(.top, isWide ? 8 : 2)
         .frame(maxWidth: .infinity, alignment: .top)
+    }
+}
+
+/// How far Home's sheet has risen over the photograph, 0 at rest to 1 once covered.
+struct HomeCoverageKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
     }
 }
 

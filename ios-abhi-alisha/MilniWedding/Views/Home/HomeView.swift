@@ -7,6 +7,7 @@ struct HomeView: View {
     @Environment(ContentStore.self) private var content
     @Environment(DeepLinkRouter.self) private var router
     @Environment(\.openURL) private var openURL
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var isShowingRSVP = false
     /// The party this guest last found, remembered between launches.
@@ -51,6 +52,12 @@ struct HomeView: View {
                 }
                 .accessibilityElement(children: .contain)
 
+                // The crest belongs to the photograph: the sheet slides over it.
+                CoupleCrest(finish: .lit)
+                    .padding(.top, proxy.safeAreaInsets.top + (horizontalSizeClass == .regular ? 8 : 2))
+                    .padding(.trailing, horizontalSizeClass == .regular ? 28 : 16)
+                    .frame(maxWidth: .infinity, alignment: .topTrailing)
+
                 ScrollView {
                     VStack(spacing: 0) {
                         Color.clear
@@ -73,6 +80,7 @@ struct HomeView: View {
             }
             .ignoresSafeArea(edges: .top)
         }
+        .preference(key: HomeCoverageKey.self, value: coverage)
         .background(BrandPalette.heroFallback.ignoresSafeArea())
         .sheet(isPresented: $isShowingRSVP, onDismiss: syncMatch) {
             RSVPLookupSheet()
