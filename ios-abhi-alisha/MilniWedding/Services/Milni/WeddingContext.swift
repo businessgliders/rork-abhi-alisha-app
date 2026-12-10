@@ -299,11 +299,16 @@ final class WeddingContext {
 
     /// The sample wedding, read-only and signed out. Not remembered across launches.
     func openSample() async {
-        var snapshot = WeddingSnapshot.sample
-        if let fresh = try? await MilniAPI.shared.wedding(slug: "abhi-alisha") {
-            snapshot = fresh.snapshot
+        // Use the live wedding if it answers quickly; otherwise open the built-in
+        // copy, so the sample never leaves someone waiting on a slow network.
+        let fresh = await withTaskGroup(of: WeddingSummary?.self) { group in
+            group.addTask { try? await MilniAPI.shared.wedding(slug: "abhi-alisha") }
+            group.addTask { try? await Task.sleep(for: .seconds(4)); return nil }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
         }
-        show(snapshot, sample: true)
+        show(fresh?.snapshot ?? WeddingSnapshot.sample, sample: true)
     }
 
     /// Switches to another of my weddings with a cross-fade into its colours.
