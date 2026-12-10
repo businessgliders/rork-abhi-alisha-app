@@ -149,6 +149,101 @@ struct FloatingTabBar: View {
 
 }
 
+// MARK: - Edge rail (iPhone Duo open)
+
+/// The open iPhone Duo's navigation: a slim glass rail standing on the trailing edge,
+/// icons only, with Chat and Settings in it. It replaces the sidebar, so every screen
+/// keeps the full width of the inner display.
+struct EdgeTabRail: View {
+    @Binding var selection: AppTab
+    var unreadCount: Int = 0
+    let openSettings: () -> Void
+
+    /// Width of the rail itself.
+    static let width: CGFloat = 64
+    /// Inset from the trailing and bottom edges.
+    static let edgeInset: CGFloat = 14
+    /// Space screens leave clear on the trailing side.
+    static let contentReserve: CGFloat = width + edgeInset + 10
+
+    private static let tabs: [AppTab] = [.home, .schedule, .chat, .story, .resort]
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(Self.tabs) { tab in
+                Button { select(tab) } label: { item(for: tab) }
+                    .buttonStyle(TabItemStyle())
+                    .accessibilityLabel(tab == .chat && unreadCount > 0 ? "Chat, \(unreadCount) unread" : tab.title)
+                    .accessibilityAddTraits(tab == selection ? [.isButton, .isSelected] : .isButton)
+            }
+
+            Capsule()
+                .fill(BrandPalette.gold.opacity(0.25))
+                .frame(width: 22, height: 1)
+                .padding(.vertical, 4)
+
+            Button {
+                BrandHaptics.tick()
+                openSettings()
+            } label: {
+                icon("gearshape", isSelected: false)
+            }
+            .buttonStyle(TabItemStyle())
+            .accessibilityLabel("Settings")
+        }
+        .padding(.vertical, 8)
+        .frame(width: Self.width)
+        .background(GlassSurface())
+        .overlay(GlassRim())
+        .overlay(GlassGloss())
+        .clipShape(Capsule(style: .continuous))
+        .shadow(color: Color.black.opacity(0.16), radius: 22, x: 0, y: 10)
+        .shadow(color: Color.black.opacity(0.06), radius: 3, x: 0, y: 1)
+        .padding(.trailing, Self.edgeInset)
+        .padding(.bottom, Self.edgeInset)
+    }
+
+    private func item(for tab: AppTab) -> some View {
+        icon(tab.symbolName, isSelected: tab == selection)
+            .overlay(alignment: .topTrailing) {
+                if tab == .chat, unreadCount > 0 {
+                    Text(unreadCount > 9 ? "9+" : "\(unreadCount)")
+                        .font(.system(size: 10, weight: .bold).monospacedDigit())
+                        .foregroundStyle(BrandPalette.ink)
+                        .padding(.horizontal, 4)
+                        .frame(minWidth: 18, minHeight: 18)
+                        .background(Capsule().fill(BrandPalette.gold))
+                        .overlay(Capsule().stroke(BrandPalette.background, lineWidth: 1.5))
+                        .offset(x: 2, y: -1)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .animation(.calm, value: unreadCount)
+    }
+
+    private func icon(_ symbol: String, isSelected: Bool) -> some View {
+        Image(systemName: symbol)
+            .symbolVariant(.none)
+            .symbolRenderingMode(.monochrome)
+            .font(.system(size: 20, weight: isSelected ? .regular : .light))
+            .foregroundStyle(isSelected ? BrandPalette.goldDeep : BrandPalette.tabInactive)
+            .frame(width: 50, height: 50)
+            .background {
+                Circle()
+                    .fill(BrandPalette.gold.opacity(isSelected ? 0.16 : 0))
+                    .overlay(Circle().strokeBorder(BrandPalette.gold.opacity(isSelected ? 0.28 : 0), lineWidth: 0.75))
+            }
+            .contentShape(Circle())
+            .animation(.calm, value: isSelected)
+    }
+
+    private func select(_ tab: AppTab) {
+        guard tab != selection else { return }
+        BrandHaptics.tick()
+        withAnimation(.calm) { selection = tab }
+    }
+}
+
 // MARK: - Chat button
 
 /// Chat's own round button beside the bar: ink, with the chat symbol and a gold badge

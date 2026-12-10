@@ -19,7 +19,6 @@ struct WeddingShell: View {
     @State private var admin = AdminSession()
     @State private var areaRequest = AdminSession.request
     @State private var selection: AppTab = .home
-    @State private var sidebarVisibility: NavigationSplitViewVisibility = .all
     /// How far Home's sheet has risen, so the pills above it can fade away.
     @State private var homeCoverage: CGFloat = 0
     /// Settings opens over everything (build 38): from My Week on the iPhone, from
@@ -36,7 +35,7 @@ struct WeddingShell: View {
 
         Group {
             if horizontalSizeClass == .regular {
-                sidebarLayout
+                railLayout
             } else {
                 barLayout
             }
@@ -165,48 +164,29 @@ struct WeddingShell: View {
         }
     }
 
-    /// iPhone Duo open (regular width): the system sidebar, like Mail and Notes, with
-    /// its own button to collapse it.
-    private var sidebarLayout: some View {
-        NavigationSplitView(columnVisibility: $sidebarVisibility) {
-            ShellSidebar(selection: $selection, unreadCount: unreadChats,
-                         openSettings: { isShowingSettings = true }) {
-                withAnimation(.calm) { sidebarVisibility = .detailOnly }
+    /// iPhone Duo open (regular width): the screens full width, with a slim glass rail
+    /// standing on the trailing edge (Home, Schedule, Chat, Gallery, My Week, Settings).
+    private var railLayout: some View {
+        ZStack(alignment: .bottomTrailing) {
+            BrandPalette.background.ignoresSafeArea()
+
+            screens
+                .safeAreaPadding(.trailing, isReadingThread ? 0 : EdgeTabRail.contentReserve - 16)
+
+            if !isReadingThread {
+                EdgeTabRail(selection: $selection, unreadCount: unreadChats) {
+                    isShowingSettings = true
+                }
+                .transition(.opacity.combined(with: .move(edge: .trailing)))
             }
-            .navigationSplitViewColumnWidth(min: 240, ideal: 270, max: 320)
-            // One button only: the system's own toggle is removed, and the app draws its
-            // own in the sidebar's bar and, once collapsed, at the window's top left.
-            .toolbar(removing: .sidebarToggle)
-        } detail: {
-            ZStack(alignment: .top) {
-                BrandPalette.background.ignoresSafeArea()
-                screens
-            }
-            .overlay(alignment: .top) {
-                ScreenChrome(showsCrest: selection == .home, showsSwitcher: false,
-                             onHost: { admin.requestEntry() },
-                             showsMark: false, coverage: homeCoverage)
-            }
-            .toolbarBackground(.hidden, for: .navigationBar)
         }
-        .navigationSplitViewStyle(.balanced)
+        .animation(.calm, value: isReadingThread)
+        .overlay(alignment: .top) {
+            ScreenChrome(showsCrest: selection == .home, onHost: { admin.requestEntry() },
+                         showsMark: false, coverage: homeCoverage)
+        }
         .fullScreenCover(isPresented: $isShowingSettings) {
             SettingsView()
-        }
-        .overlay(alignment: .topLeading) {
-            // The screens hide the column's own bar, so the way back to a collapsed
-            // sidebar is drawn here, where the system puts it. On the window rather
-            // than the column, so it keeps clear of the sample-wedding banner.
-            if sidebarVisibility == .detailOnly {
-                SidebarRevealButton {
-                    withAnimation(.calm) { sidebarVisibility = .all }
-                }
-                .padding(.leading, 16)
-                .padding(.top, 6)
-                // Fades in once the sidebar has slid away, never beside it.
-                .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.35)),
-                                        removal: .identity))
-            }
         }
     }
 
