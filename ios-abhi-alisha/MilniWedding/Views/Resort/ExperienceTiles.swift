@@ -208,8 +208,9 @@ private struct QuestionsWeekRow<Icon: View>: View {
 }
 
 /// A small feature: half width, an icon and its name.
-private struct SmallExperienceTile<Icon: View>: View {
+struct SmallExperienceTile<Icon: View>: View {
     let title: String
+    var detail: String? = nil
     @ViewBuilder let icon: () -> Icon
     let action: () -> Void
 
@@ -221,10 +222,17 @@ private struct SmallExperienceTile<Icon: View>: View {
             MatteCard(cornerRadius: 18) {
                 VStack(alignment: .leading, spacing: 14) {
                     icon()
-                    Text(title)
-                        .brandFont(.bodyText)
-                        .foregroundStyle(BrandPalette.ink)
-                        .multilineTextAlignment(.leading)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title)
+                            .brandFont(.bodyText)
+                            .foregroundStyle(BrandPalette.ink)
+                        if let detail {
+                            Text(detail)
+                                .brandFont(.bodySmall)
+                                .foregroundStyle(BrandPalette.body)
+                        }
+                    }
+                    .multilineTextAlignment(.leading)
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

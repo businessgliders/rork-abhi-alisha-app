@@ -20,40 +20,22 @@ struct RSVPWelcomeCard: View {
                     .padding(.top, 10)
                     .padding(.trailing, 56)
 
-                GoldRule(width: 40, alignment: .leading)
-                    .padding(.top, 16)
-
-                Text(welcomeLine)
-                    .brandFont(.bodyItalic)
-                    .lineSpacing(BrandFontSpec.bodyItalic.lineSpacing)
-                    .foregroundStyle(BrandPalette.body)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 16)
-
                 if let party = partyLine {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Eyebrow(
-                            text: "Your party",
-                            color: BrandPalette.gold.opacity(0.6),
-                            size: 8.5
-                        )
-
-                        Text(party)
-                            .brandFont(.bodyText)
-                            .foregroundStyle(BrandPalette.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.top, 18)
+                    Text(party)
+                        .brandFont(.bodySmall)
+                        .foregroundStyle(BrandPalette.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 6)
                 }
 
                 actions
-                    .padding(.top, 22)
+                    .padding(.top, 16)
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 24)
+            .padding(.vertical, 22)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .topTrailing) {
-                CrestWatermark(width: 66, finish: .pressed(BrandPalette.card))
+                CrestWatermark(width: 58, finish: .pressed(BrandPalette.card))
                     .padding(.top, 16)
                     .padding(.trailing, 16)
             }

@@ -199,8 +199,6 @@ struct EdgeTabRail: View {
         .clipShape(Capsule(style: .continuous))
         .shadow(color: Color.black.opacity(0.16), radius: 22, x: 0, y: 10)
         .shadow(color: Color.black.opacity(0.06), radius: 3, x: 0, y: 1)
-        .padding(.trailing, Self.edgeInset)
-        .padding(.bottom, Self.edgeInset)
     }
 
     private func item(for tab: AppTab) -> some View {

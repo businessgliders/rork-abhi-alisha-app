@@ -34,10 +34,15 @@ struct WeddingShell: View {
         @Bindable var admin = admin
 
         Group {
-            if horizontalSizeClass == .regular {
-                railLayout
-            } else {
-                barLayout
+            GeometryReader { proxy in
+                // The iPhone Duo, open or closed, has a side column (the status sits
+                // there when closed); it gets the side rail, like Carry. Ordinary
+                // iPhones keep the bottom bar.
+                if horizontalSizeClass == .regular || proxy.safeAreaInsets.trailing > 24 {
+                    railLayout(trailingInset: proxy.safeAreaInsets.trailing)
+                } else {
+                    barLayout
+                }
             }
         }
         .sheet(isPresented: $push.isExplainerPresented) {
@@ -166,17 +171,22 @@ struct WeddingShell: View {
 
     /// iPhone Duo open (regular width): the screens full width, with a slim glass rail
     /// standing on the trailing edge (Home, Schedule, Chat, Gallery, My Week, Settings).
-    private var railLayout: some View {
-        ZStack(alignment: .bottomTrailing) {
+    private func railLayout(trailingInset: CGFloat) -> some View {
+        // With a side column (closed Duo), the rail stands in it, centred under the
+        // status; otherwise it floats inside the screen's trailing edge.
+        let inColumn = trailingInset >= EdgeTabRail.width * 0.8
+        return ZStack(alignment: .bottomTrailing) {
             BrandPalette.background.ignoresSafeArea()
 
             screens
-                .safeAreaPadding(.trailing, isReadingThread ? 0 : EdgeTabRail.contentReserve - 16)
+                .safeAreaPadding(.trailing, isReadingThread || inColumn ? 0 : EdgeTabRail.contentReserve - 16)
 
             if !isReadingThread {
                 EdgeTabRail(selection: $selection, unreadCount: unreadChats) {
                     isShowingSettings = true
                 }
+                .padding(.trailing, inColumn ? max((trailingInset - EdgeTabRail.width) / 2, 2) - trailingInset : EdgeTabRail.edgeInset)
+                .padding(.bottom, EdgeTabRail.edgeInset)
                 .transition(.opacity.combined(with: .move(edge: .trailing)))
             }
         }

@@ -120,15 +120,6 @@ struct SettingsView: View {
                     SettingsCard {
                         SettingsLink(route: .weddings, symbol: "heart", title: "Your weddings",
                                      value: "\(max(context.myWeddings.count, 1))")
-                        if isGuest {
-                            SettingsDivider()
-                            SettingsButtonRow(symbol: "apple.logo", title: "Sign in with Apple", value: "For family") {
-                                isShowingSignIn = true
-                            } trailing: {
-                                ExperienceChevron()
-                            }
-                            .accessibilityHint("For family and the wedding party. Keeps your week on every device.")
-                        }
                     }
                     .padding(.top, 26)
 
@@ -262,35 +253,70 @@ struct SettingsView: View {
 
     // MARK: Profile card
 
+    /// Who is on this phone, with Sign in with Apple inside the same card for a guest:
+    /// the one place in Settings it is offered.
     private var profileCard: some View {
-        NavigationLink(value: SettingsRoute.account) {
-            MatteCard(cornerRadius: 22) {
-                HStack(spacing: 14) {
-                    ChatAvatar(initials: SettingsInfo.initials(session), size: 54, showsCrest: session.isFamilyMember)
+        MatteCard(cornerRadius: 22) {
+            VStack(spacing: 0) {
+                NavigationLink(value: SettingsRoute.account) {
+                    HStack(spacing: 14) {
+                        ChatAvatar(initials: SettingsInfo.initials(session), size: 54, showsCrest: session.isFamilyMember)
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(SettingsInfo.name(session))
-                            .brandFont(.bodyText)
-                            .foregroundStyle(BrandPalette.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(session.isAnonymous || !session.isSignedIn
-                             ? "Guest on this phone"
-                             : "Signed in with Apple")
-                            .brandFont(.bodySmall)
-                            .foregroundStyle(BrandPalette.body)
-                            .fixedSize(horizontal: false, vertical: true)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(SettingsInfo.name(session))
+                                .brandFont(.bodyText)
+                                .foregroundStyle(BrandPalette.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(isGuest ? "Guest on this phone" : "Signed in with Apple")
+                                .brandFont(.bodySmall)
+                                .foregroundStyle(BrandPalette.body)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .multilineTextAlignment(.leading)
+
+                        Spacer(minLength: 6)
+                        ExperienceChevron()
                     }
-                    .multilineTextAlignment(.leading)
-
-                    Spacer(minLength: 6)
-                    ExperienceChevron()
+                    .padding(18)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .padding(18)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .buttonStyle(PressableStyle())
+                .accessibilityHint("Opens Account")
+
+                if isGuest {
+                    Rectangle()
+                        .fill(BrandPalette.gold.opacity(0.18))
+                        .frame(height: 0.75)
+                        .padding(.horizontal, 18)
+
+                    Button {
+                        BrandHaptics.tick()
+                        isShowingSignIn = true
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "apple.logo")
+                                .font(.system(size: 15, weight: .regular))
+                                .foregroundStyle(BrandPalette.ink)
+                            Text("Sign in with Apple")
+                                .brandFont(.bodySmall)
+                                .foregroundStyle(BrandPalette.ink)
+                            Spacer(minLength: 6)
+                            Text("For family")
+                                .brandFont(.bodySmall)
+                                .foregroundStyle(BrandPalette.body)
+                            ExperienceChevron()
+                        }
+                        .padding(.horizontal, 18)
+                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityHint("For family and the wedding party. Keeps your week on every device.")
+                    .transition(.opacity)
+                }
             }
         }
-        .buttonStyle(PressableStyle())
-        .accessibilityHint("Opens Account")
     }
 }
 

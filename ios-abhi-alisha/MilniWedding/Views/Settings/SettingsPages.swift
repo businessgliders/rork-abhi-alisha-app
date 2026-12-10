@@ -52,14 +52,7 @@ struct SettingsAccountPage: View {
                 .animation(.softFade, value: canSave)
             }
 
-            if isGuest {
-                SettingsCard(heading: "Sign-in",
-                             footer: "You're a guest on this phone. Family or wedding party? Sign in with Apple to keep your week, chats and photos on every device.") {
-                    AppleSignInLinkButton {
-                        SettingsRowLabel(symbol: "apple.logo", title: "Sign in with Apple") { ExperienceChevron() }
-                    }
-                }
-            } else {
+            if !isGuest {
                 SettingsCard(heading: "Sign-in") {
                     SettingsRowLabel(symbol: "apple.logo", title: "Signed in with Apple") {
                         Image(systemName: "checkmark")

@@ -193,16 +193,20 @@ struct HomeView: View {
                     WeddingEmptyState()
                 }
 
-                MyOutfitsHomeCard {
-                    isShowingOutfits = true
-                }
-
-                if let latestToast {
-                    MyToastHomeCard(draft: latestToast) {
+                // Two equal tiles, the same as My Week's.
+                HStack(spacing: 12) {
+                    SmallExperienceTile(title: "My Outfits", detail: "Plan each look") {
+                        TileIcon(kind: .outfits, size: 50, symbolSize: 19)
+                    } action: {
+                        isShowingOutfits = true
+                    }
+                    SmallExperienceTile(title: "A toast", detail: latestToast == nil ? "Write a few words" : "Draft saved") {
+                        TileIcon(kind: .toast, size: 50, symbolSize: 19)
+                    } action: {
                         isShowingToast = true
                     }
-                    .transition(.opacity)
                 }
+                .fixedSize(horizontal: false, vertical: true)
 
                 VStack(alignment: .leading, spacing: 14) {
                     SectionHeading(text: "Stay in the loop")
@@ -567,7 +571,19 @@ private struct NextEventCard: View {
     var body: some View {
         MatteCard(cornerRadius: 24) {
             VStack(alignment: .leading, spacing: 0) {
-                Eyebrow(text: "Next")
+                HStack {
+                    Eyebrow(text: "Next")
+                    Spacer(minLength: 8)
+                    if let countdown {
+                        Text(countdown)
+                            .font(BrandLabel.font(size: 11, weight: .semibold))
+                            .tracking(0.4)
+                            .foregroundStyle(BrandPalette.goldDeep)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(BrandPalette.gold.opacity(0.13)))
+                    }
+                }
 
                 Text(event.title)
                     .brandFont(.eventTitleSmall)
@@ -588,13 +604,22 @@ private struct NextEventCard: View {
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 24)
+            .padding(.vertical, 22)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .topTrailing) {
-                IconWatermark(key: event.iconKey, size: 80, opacity: 0.15)
-                    .padding(.top, 12)
-                    .padding(.trailing, 12)
-            }
+        }
+    }
+
+    /// "Today", "Tomorrow" or "in 52 days".
+    private var countdown: String? {
+        guard let start = event.startsAt else { return nil }
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now),
+                                           to: calendar.startOfDay(for: start)).day ?? 0
+        switch days {
+        case ..<0: return nil
+        case 0: return String(localized: "Today")
+        case 1: return String(localized: "Tomorrow")
+        default: return String(localized: "in \(days) days")
         }
     }
 

@@ -326,15 +326,19 @@ struct ExperienceRow<Trailing: View>: View {
     let title: String
     let detail: String
     let action: () -> Void
+    /// Drawn without its own card, as one row inside a grouped card.
+    var isBare = false
     @ViewBuilder var trailing: Trailing
 
     init(
         symbol: String,
         title: String,
         detail: String,
+        isBare: Bool = false,
         action: @escaping () -> Void,
         @ViewBuilder trailing: () -> Trailing
     ) {
+        self.isBare = isBare
         self.symbol = symbol
         self.title = title
         self.detail = detail
@@ -347,7 +351,16 @@ struct ExperienceRow<Trailing: View>: View {
             BrandHaptics.soft()
             action()
         } label: {
-            MatteCard(cornerRadius: 22) {
+            if isBare {
+                content
+            } else {
+                MatteCard(cornerRadius: 22) { content }
+            }
+        }
+        .buttonStyle(PressableStyle())
+    }
+
+    private var content: some View {
                 HStack(spacing: 16) {
                     Image(systemName: symbol)
                         .symbolVariant(.none)
@@ -373,11 +386,9 @@ struct ExperienceRow<Trailing: View>: View {
                     trailing
                 }
                 .padding(.horizontal, 20)
-                .padding(.vertical, 18)
+                .padding(.vertical, isBare ? 14 : 18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .buttonStyle(PressableStyle())
+                .contentShape(Rectangle())
     }
 }
 
@@ -433,25 +444,35 @@ struct ExperienceUpdatesCard: View {
     @State private var areLiveActivitiesOn = EventActivityController.shared.areActivitiesEnabled
 
     var body: some View {
-        VStack(spacing: 12) {
-            ExperienceRow(
-                symbol: "bell",
-                title: "Wedding updates",
-                detail: updatesDetail,
-                action: tapUpdates
-            ) {
-                ExperienceStatusPill(text: push.isEnabled ? "On" : "Off", isOn: push.isEnabled)
-            }
+        // One card, two quiet rows.
+        MatteCard(cornerRadius: 22) {
+            VStack(spacing: 0) {
+                ExperienceRow(
+                    symbol: "bell",
+                    title: "Wedding updates",
+                    detail: updatesDetail,
+                    isBare: true,
+                    action: tapUpdates
+                ) {
+                    ExperienceStatusPill(text: push.isEnabled ? "On" : "Off", isOn: push.isEnabled)
+                }
 
-            ExperienceRow(
-                symbol: "platter.filled.bottom.iphone",
-                title: "Lock Screen",
-                detail: areLiveActivitiesOn
-                    ? "An hour before each event"
-                    : "Turn on in Settings",
-                action: openSettings
-            ) {
-                ExperienceStatusPill(text: areLiveActivitiesOn ? "On" : "Off", isOn: areLiveActivitiesOn)
+                Rectangle()
+                    .fill(BrandPalette.gold.opacity(0.18))
+                    .frame(height: 0.75)
+                    .padding(.leading, 80)
+
+                ExperienceRow(
+                    symbol: "platter.filled.bottom.iphone",
+                    title: "Lock Screen",
+                    detail: areLiveActivitiesOn
+                        ? "An hour before each event"
+                        : "Turn on in Settings",
+                    isBare: true,
+                    action: openSettings
+                ) {
+                    ExperienceStatusPill(text: areLiveActivitiesOn ? "On" : "Off", isOn: areLiveActivitiesOn)
+                }
             }
         }
         .onChange(of: scenePhase) { _, phase in
