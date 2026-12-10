@@ -24,7 +24,6 @@ struct WeddingShell: View {
     /// Settings opens over everything (build 38): from My Week on the iPhone, from
     /// the sidebar on the Duo. Never a page inside the split view, whose own stack
     /// swallowed Settings' links.
-    @State private var isShowingSettings = false
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -182,9 +181,7 @@ struct WeddingShell: View {
                 .safeAreaPadding(.trailing, isReadingThread || inColumn ? 0 : EdgeTabRail.contentReserve - 16)
 
             if !isReadingThread {
-                EdgeTabRail(selection: $selection, unreadCount: unreadChats) {
-                    isShowingSettings = true
-                }
+                EdgeTabRail(selection: $selection, unreadCount: unreadChats)
                 .padding(.trailing, inColumn ? max((trailingInset - EdgeTabRail.width) / 2, 2) - trailingInset : EdgeTabRail.edgeInset)
                 .padding(.bottom, EdgeTabRail.edgeInset)
                 .transition(.opacity.combined(with: .move(edge: .trailing)))
@@ -194,9 +191,6 @@ struct WeddingShell: View {
         .overlay(alignment: .top) {
             ScreenChrome(showsCrest: selection == .home, onHost: { admin.requestEntry() },
                          showsMark: false, coverage: homeCoverage)
-        }
-        .fullScreenCover(isPresented: $isShowingSettings) {
-            SettingsView()
         }
     }
 

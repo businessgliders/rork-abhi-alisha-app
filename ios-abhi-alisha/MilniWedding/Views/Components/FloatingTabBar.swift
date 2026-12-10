@@ -152,12 +152,11 @@ struct FloatingTabBar: View {
 // MARK: - Edge rail (iPhone Duo open)
 
 /// The open iPhone Duo's navigation: a slim glass rail standing on the trailing edge,
-/// icons only, with Chat and Settings in it. It replaces the sidebar, so every screen
+/// icons only, with Chat in it (Settings lives in My Week). It replaces the sidebar, so every screen
 /// keeps the full width of the inner display.
 struct EdgeTabRail: View {
     @Binding var selection: AppTab
     var unreadCount: Int = 0
-    let openSettings: () -> Void
 
     /// Width of the rail itself.
     static let width: CGFloat = 64
@@ -177,19 +176,6 @@ struct EdgeTabRail: View {
                     .accessibilityAddTraits(tab == selection ? [.isButton, .isSelected] : .isButton)
             }
 
-            Capsule()
-                .fill(BrandPalette.gold.opacity(0.25))
-                .frame(width: 22, height: 1)
-                .padding(.vertical, 4)
-
-            Button {
-                BrandHaptics.tick()
-                openSettings()
-            } label: {
-                icon("gearshape", isSelected: false)
-            }
-            .buttonStyle(TabItemStyle())
-            .accessibilityLabel("Settings")
         }
         .padding(.vertical, 8)
         .frame(width: Self.width)
